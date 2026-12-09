@@ -1,26 +1,64 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
+/* OralLynk tokens. Light is the source of truth; dark inverts ink and surfaces. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --bg: #f4f5fb;
+  --ground: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #fafbff;
+  --border: #eceef5;
+  --border-strong: #e2e4ef;
+  --text: #14161b;
+  --text-2: #565d6b;
+  --text-3: #656c7b;
+  --accent: #99acff;
+  --accent-strong: #6c7fe0;
+  --accent-tint: #eef1ff;
+  --ink: #14161b;
+  --on-ink: #ffffff;
+  --bad: #e5484d;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #0e0e0f;
+    --ground: #0e0e0f;
+    --surface: #2a2a2c;
+    --surface-alt: #333336;
+    --border: #3c3c40;
+    --border-strong: #4a4a4f;
+    --text: #f2f2f3;
+    --text-2: #b8b8bd;
+    --text-3: #909096;
+    --accent: #99acff;
+    --accent-strong: #b6c3ff;
+    --accent-tint: #26262a;
+    --ink: #f2f2f3;
+    --on-ink: #161618;
+    --bad: #ff7b7b;
+    color-scheme: dark;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-tint: var(--accent-tint);
+  --color-ink: var(--ink);
+  --color-on-ink: var(--on-ink);
+  --color-bad: var(--bad);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
 }
