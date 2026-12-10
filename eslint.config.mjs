@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Standalone Vite app with its own lint setup.
+    "orallynk-erd-viewer/**",
   ]),
 ]);
 

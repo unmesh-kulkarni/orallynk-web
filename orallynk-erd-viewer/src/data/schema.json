@@ -1,0 +1,9496 @@
+{
+"tables": [
+{
+"name": "access_log",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "bigint",
+"nullable": false,
+"default": "nextval('access_log_id_seq'::regclass)"
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "person_id",
+"type": "uuid",
+"nullable": false,
+"default": "auth.uid()"
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": false
+},
+{
+"name": "what",
+"type": "text",
+"nullable": false,
+"default": "'profile'::text"
+},
+{
+"name": "at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "access_log_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "access_log_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "access_log_patient",
+"unique": false,
+"def": "(org_id, opd_no, at DESC)"
+},
+{
+"name": "access_log_person",
+"unique": false,
+"def": "(org_id, person_id, at DESC)"
+},
+{
+"name": "access_log_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, NULL::uuid, 'audit'::text, 'full'::text)",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "access_log",
+"area": "audit",
+"scope": "clinic",
+"tier": "S5",
+"module": "core",
+"patient_column": "opd_no",
+"owner_column": "person_id",
+"note": "G10: who opened which patient; append-only"
+}
+},
+{
+"name": "affiliation_permissions",
+"rls": true,
+"pk": [
+"affiliation_id",
+"area"
+],
+"uniques": [],
+"columns": [
+{
+"name": "affiliation_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "area",
+"type": "text",
+"nullable": false
+},
+{
+"name": "level",
+"type": "text",
+"nullable": false
+},
+{
+"name": "set_by",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "set_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "affiliation_permissions_affiliation_id_fkey",
+"columns": [
+"affiliation_id"
+],
+"refTable": "affiliations",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "affiliation_permissions_area_fkey",
+"columns": [
+"area"
+],
+"refTable": "permission_areas",
+"refColumns": [
+"area"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "affiliation_permissions_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "affiliation_permissions_set_by_fkey",
+"columns": [
+"set_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "affiliation_permissions_level_check",
+"def": "CHECK ((level = ANY (ARRAY['none'::text, 'view'::text, 'draft'::text, 'own'::text, 'assigned'::text, 'edit'::text, 'full'::text])))"
+}
+],
+"indexes": [
+{
+"name": "affiliation_permissions_pkey",
+"unique": true,
+"def": "(affiliation_id, area)"
+}
+],
+"policies": [
+{
+"name": "grants_read",
+"cmd": "SELECT",
+"using": "(is_admin_of(org_id) OR (EXISTS ( SELECT 1\n   FROM affiliations a\n  WHERE ((a.id = affiliation_permissions.affiliation_id) AND (a.person_id = auth.uid())))))",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "affiliation_permissions",
+"area": "team",
+"scope": "clinic",
+"tier": "S5",
+"module": "core",
+"patient_column": null,
+"owner_column": null,
+"note": "per-person grid choices"
+}
+},
+{
+"name": "affiliations",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false,
+"default": "gen_random_uuid()"
+},
+{
+"name": "person_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "kind",
+"type": "text",
+"nullable": false,
+"default": "'staff'::text"
+},
+{
+"name": "is_admin",
+"type": "boolean",
+"nullable": false,
+"default": "false"
+},
+{
+"name": "is_account_holder",
+"type": "boolean",
+"nullable": false,
+"default": "false"
+},
+{
+"name": "roles",
+"type": "text[]",
+"nullable": false,
+"default": "'{}'::text[]"
+},
+{
+"name": "all_branches",
+"type": "boolean",
+"nullable": false,
+"default": "true"
+},
+{
+"name": "branch_ids",
+"type": "uuid[]",
+"nullable": false,
+"default": "'{}'::uuid[]"
+},
+{
+"name": "status",
+"type": "text",
+"nullable": false,
+"default": "'active'::text"
+},
+{
+"name": "started_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "ended_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "ended_by",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "affiliations_ended_by_fkey",
+"columns": [
+"ended_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "affiliations_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "affiliations_person_id_fkey",
+"columns": [
+"person_id"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "affiliations_check",
+"def": "CHECK (((NOT is_account_holder) OR is_admin))"
+},
+{
+"name": "affiliations_check1",
+"def": "CHECK (((kind = 'staff'::text) OR (NOT is_admin)))"
+},
+{
+"name": "affiliations_kind_check",
+"def": "CHECK ((kind = ANY (ARRAY['staff'::text, 'external'::text, 'support'::text])))"
+},
+{
+"name": "affiliations_status_check",
+"def": "CHECK ((status = ANY (ARRAY['active'::text, 'paused'::text, 'ended'::text])))"
+}
+],
+"indexes": [
+{
+"name": "affiliations_one_holder",
+"unique": true,
+"def": "(org_id) WHERE (is_account_holder AND (status = 'active'::text))"
+},
+{
+"name": "affiliations_one_open",
+"unique": true,
+"def": "(person_id, org_id) WHERE (status = ANY (ARRAY['active'::text, 'paused'::text]))"
+},
+{
+"name": "affiliations_org_idx",
+"unique": false,
+"def": "(org_id)"
+},
+{
+"name": "affiliations_person_idx",
+"unique": false,
+"def": "(person_id) WHERE (status = 'active'::text)"
+},
+{
+"name": "affiliations_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "affiliations_read",
+"cmd": "SELECT",
+"using": "((person_id = auth.uid()) OR is_member(org_id))",
+"check": null
+}
+],
+"triggers": [
+"affiliations_touch"
+],
+"catalog": {
+"table_name": "affiliations",
+"area": "team",
+"scope": "clinic",
+"tier": "S5",
+"module": "core",
+"patient_column": null,
+"owner_column": "person_id",
+"note": "who works where"
+}
+},
+{
+"name": "app_errors",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "bigint",
+"nullable": false
+},
+{
+"name": "at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "person",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "app",
+"type": "text",
+"nullable": false
+},
+{
+"name": "message",
+"type": "text",
+"nullable": false
+},
+{
+"name": "stack",
+"type": "text",
+"nullable": true
+},
+{
+"name": "place",
+"type": "text",
+"nullable": true
+},
+{
+"name": "agent",
+"type": "text",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "app_errors_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "app_errors_agent_check",
+"def": "CHECK ((length(agent) <= 300))"
+},
+{
+"name": "app_errors_app_check",
+"def": "CHECK ((app = ANY (ARRAY['web'::text, 'dentalos'::text, 'mobile'::text])))"
+},
+{
+"name": "app_errors_message_check",
+"def": "CHECK ((length(message) <= 1000))"
+},
+{
+"name": "app_errors_place_check",
+"def": "CHECK ((length(place) <= 300))"
+},
+{
+"name": "app_errors_stack_check",
+"def": "CHECK ((length(stack) <= 4000))"
+}
+],
+"indexes": [
+{
+"name": "app_errors_at_idx",
+"unique": false,
+"def": "(at)"
+},
+{
+"name": "app_errors_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "add_own",
+"cmd": "INSERT",
+"using": null,
+"check": "((person = auth.uid()) AND ((org_id IS NULL) OR is_member(org_id)))"
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "app_errors",
+"area": null,
+"scope": "person",
+"tier": "S5",
+"module": "private",
+"patient_column": null,
+"owner_column": "person",
+"note": "error reports"
+}
+},
+{
+"name": "app_events",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "bigint",
+"nullable": false
+},
+{
+"name": "at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "person",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "app",
+"type": "text",
+"nullable": false
+},
+{
+"name": "kind",
+"type": "text",
+"nullable": false
+},
+{
+"name": "name",
+"type": "text",
+"nullable": false
+},
+{
+"name": "detail",
+"type": "text",
+"nullable": true
+},
+{
+"name": "session",
+"type": "text",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "app_events_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "app_events_app_check",
+"def": "CHECK ((app = ANY (ARRAY['web'::text, 'dentalos'::text, 'mobile'::text])))"
+},
+{
+"name": "app_events_detail_check",
+"def": "CHECK ((length(detail) <= 200))"
+},
+{
+"name": "app_events_kind_check",
+"def": "CHECK ((kind = ANY (ARRAY['view'::text, 'tap'::text])))"
+},
+{
+"name": "app_events_name_check",
+"def": "CHECK ((length(name) <= 120))"
+},
+{
+"name": "app_events_session_check",
+"def": "CHECK ((length(session) <= 40))"
+}
+],
+"indexes": [
+{
+"name": "app_events_at_idx",
+"unique": false,
+"def": "(at)"
+},
+{
+"name": "app_events_org_idx",
+"unique": false,
+"def": "(org_id, at)"
+},
+{
+"name": "app_events_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "add_own",
+"cmd": "INSERT",
+"using": null,
+"check": "((person = auth.uid()) AND ((org_id IS NULL) OR is_member(org_id)))"
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "app_events",
+"area": null,
+"scope": "person",
+"tier": "S5",
+"module": "private",
+"patient_column": null,
+"owner_column": "person",
+"note": "taps and navigation"
+}
+},
+{
+"name": "appointments",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "appointments_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "appointments_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "appointments_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "appointments_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "appointments_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "appointments_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "grid_delete",
+"cmd": "DELETE",
+"using": "(can_branch(org_id, branch_id) AND can_write(org_id, 'appointments'::text, 'own'::text, opd_no, created_by))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'appointments'::text, 'own'::text, opd_no, created_by))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "(authz_allow(org_id, branch_id, 'appointments'::text, 'view'::text, opd_no, created_by) OR authz_allow(org_id, branch_id, 'queue'::text, 'view'::text, opd_no, created_by))",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND can_write(org_id, 'appointments'::text, 'own'::text, opd_no, created_by))",
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'appointments'::text, 'own'::text, opd_no, created_by))"
+}
+],
+"triggers": [
+"a0_created_by",
+"appointments_touch"
+],
+"catalog": {
+"table_name": "appointments",
+"area": "appointments",
+"scope": "branch",
+"tier": "S1",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "attendance",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "attendance_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "attendance_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "attendance_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "attendance_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "attendance_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "staff_read",
+"cmd": "SELECT",
+"using": "(can_branch(org_id, branch_id) AND can_staff_row(org_id, created_by, 'view'::text))",
+"check": null
+},
+{
+"name": "admin_update",
+"cmd": "UPDATE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))"
+}
+],
+"triggers": [
+"a0_created_by",
+"attendance_touch"
+],
+"catalog": {
+"table_name": "attendance",
+"area": "staff",
+"scope": "branch",
+"tier": "S2",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "attendance_keys",
+"rls": true,
+"pk": [
+"org_id",
+"branch_id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "secret",
+"type": "bytea",
+"nullable": false
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "attendance_keys_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "attendance_keys_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "attendance_keys_pkey",
+"unique": true,
+"def": "(org_id, branch_id)"
+}
+],
+"policies": [],
+"triggers": [],
+"catalog": {
+"table_name": "attendance_keys",
+"area": "staff",
+"scope": "branch",
+"tier": "S5",
+"module": "dental",
+"patient_column": null,
+"owner_column": null,
+"note": "QR secrets; RPC only"
+}
+},
+{
+"name": "audit_log",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "bigint",
+"nullable": false
+},
+{
+"name": "at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "actor",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "action",
+"type": "text",
+"nullable": false
+},
+{
+"name": "detail",
+"type": "jsonb",
+"nullable": false,
+"default": "'{}'::jsonb"
+}
+],
+"foreignKeys": [],
+"checks": [],
+"indexes": [
+{
+"name": "audit_log_pkey",
+"unique": true,
+"def": "(id)"
+},
+{
+"name": "audit_org_idx",
+"unique": false,
+"def": "(org_id, at DESC)"
+}
+],
+"policies": [
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "(((org_id IS NULL) AND (actor = auth.uid())) OR ((org_id IS NOT NULL) AND has_permission(org_id, 'audit'::text, 'full'::text)))",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "audit_log",
+"area": "audit",
+"scope": "clinic",
+"tier": "S5",
+"module": "core",
+"patient_column": null,
+"owner_column": "actor",
+"note": "append-only"
+}
+},
+{
+"name": "branch_prices",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [
+[
+"org_id",
+"branch_id",
+"code"
+]
+],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "code",
+"type": "text",
+"nullable": false
+},
+{
+"name": "price",
+"type": "numeric(12,2)",
+"nullable": true
+},
+{
+"name": "variant_prices",
+"type": "jsonb",
+"nullable": false,
+"default": "'{}'::jsonb"
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false,
+"default": "'{}'::jsonb"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "removed_at",
+"type": "timestamp with time zone",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "branch_prices_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "branch_prices_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "branch_prices_code_check",
+"def": "CHECK ((length(TRIM(BOTH FROM code)) > 0))"
+},
+{
+"name": "branch_prices_price_check",
+"def": "CHECK (((price IS NULL) OR (price >= (0)::numeric)))"
+},
+{
+"name": "branch_prices_variant_prices_check",
+"def": "CHECK ((jsonb_typeof(variant_prices) = 'object'::text))"
+}
+],
+"indexes": [
+{
+"name": "branch_prices_org_id_branch_id_code_key",
+"unique": true,
+"def": "(org_id, branch_id, code)"
+},
+{
+"name": "branch_prices_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "ins",
+"cmd": "INSERT",
+"using": null,
+"check": "(authz_allow(org_id, branch_id, 'prices'::text, 'edit'::text) AND (created_by = auth.uid()))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, branch_id, 'prices'::text, 'view'::text)",
+"check": null
+},
+{
+"name": "upd",
+"cmd": "UPDATE",
+"using": "authz_allow(org_id, branch_id, 'prices'::text, 'edit'::text)",
+"check": "authz_allow(org_id, branch_id, 'prices'::text, 'edit'::text)"
+}
+],
+"triggers": [
+"a0_created_by",
+"branch_prices_touch"
+],
+"catalog": {
+"table_name": "branch_prices",
+"area": "prices",
+"scope": "branch",
+"tier": "S1",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": "F-051 a branch's own prices"
+}
+},
+{
+"name": "branches",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [
+[
+"org_id",
+"code"
+]
+],
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false,
+"default": "gen_random_uuid()"
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "name",
+"type": "text",
+"nullable": false
+},
+{
+"name": "is_main",
+"type": "boolean",
+"nullable": false,
+"default": "false"
+},
+{
+"name": "settings",
+"type": "jsonb",
+"nullable": false,
+"default": "'{}'::jsonb"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "code",
+"type": "text",
+"nullable": false
+}
+],
+"foreignKeys": [
+{
+"name": "branches_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "branches_code_format",
+"def": "CHECK ((code ~ '^[A-Z0-9]{1,6}$'::text))"
+}
+],
+"indexes": [
+{
+"name": "branches_one_main",
+"unique": true,
+"def": "(org_id) WHERE is_main"
+},
+{
+"name": "branches_org_code",
+"unique": true,
+"def": "(org_id, code)"
+},
+{
+"name": "branches_org_idx",
+"unique": false,
+"def": "(org_id)"
+},
+{
+"name": "branches_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "branches_member_read",
+"cmd": "SELECT",
+"using": "is_member(org_id)",
+"check": null
+},
+{
+"name": "branches_admin_update",
+"cmd": "UPDATE",
+"using": "is_admin_of(org_id)",
+"check": "is_admin_of(org_id)"
+}
+],
+"triggers": [
+"branches_set_code",
+"branches_touch",
+"dental_setup_branch"
+],
+"catalog": {
+"table_name": "branches",
+"area": "team",
+"scope": "clinic",
+"tier": "S1",
+"module": "core",
+"patient_column": null,
+"owner_column": null,
+"note": null
+}
+},
+{
+"name": "breach_log",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false,
+"default": "gen_random_uuid()"
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "found_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "what_happened",
+"type": "text",
+"nullable": false
+},
+{
+"name": "data_affected",
+"type": "text",
+"nullable": true
+},
+{
+"name": "people_affected",
+"type": "integer",
+"nullable": true
+},
+{
+"name": "contained_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "board_told_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "people_told_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "closed_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "notes",
+"type": "text",
+"nullable": true
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "breach_log_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "breach_log_people_affected_check",
+"def": "CHECK (((people_affected IS NULL) OR (people_affected >= 0)))"
+},
+{
+"name": "breach_log_what_happened_check",
+"def": "CHECK ((btrim(what_happened) <> ''::text))"
+}
+],
+"indexes": [
+{
+"name": "breach_log_org_idx",
+"unique": false,
+"def": "(org_id, found_at DESC)"
+},
+{
+"name": "breach_log_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "breach_admin_add",
+"cmd": "INSERT",
+"using": null,
+"check": "(is_admin_of(org_id) AND (created_by = auth.uid()) AND (closed_at IS NULL) AND (contained_at IS NULL) AND (board_told_at IS NULL) AND (people_told_at IS NULL))"
+},
+{
+"name": "breach_admin_read",
+"cmd": "SELECT",
+"using": "is_admin_of(org_id)",
+"check": null
+}
+],
+"triggers": [
+"a0_created_by"
+],
+"catalog": {
+"table_name": "breach_log",
+"area": "team",
+"scope": "clinic",
+"tier": "S5",
+"module": "core",
+"patient_column": null,
+"owner_column": "created_by",
+"note": "DPDP"
+}
+},
+{
+"name": "clinic_settings",
+"rls": true,
+"pk": [
+"org_id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false,
+"default": "'{}'::jsonb"
+},
+{
+"name": "updated_by",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "clinic_settings_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "clinic_settings_updated_by_fkey",
+"columns": [
+"updated_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "clinic_settings_pkey",
+"unique": true,
+"def": "(org_id)"
+}
+],
+"policies": [
+{
+"name": "settings_read",
+"cmd": "SELECT",
+"using": "is_member(org_id)",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "clinic_settings",
+"area": "settings",
+"scope": "clinic",
+"tier": "S1",
+"module": "dental",
+"patient_column": null,
+"owner_column": null,
+"note": null
+}
+},
+{
+"name": "consultant_links",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false,
+"default": "gen_random_uuid()"
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "consultant_id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "invited_email",
+"type": "text",
+"nullable": false
+},
+{
+"name": "person_id",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "status",
+"type": "text",
+"nullable": false,
+"default": "'invited'::text"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "linked_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "ended_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "ended_by",
+"type": "uuid",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "consultant_links_org_id_consultant_id_fkey",
+"columns": [
+"org_id",
+"consultant_id"
+],
+"refTable": "consultants",
+"refColumns": [
+"org_id",
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "consultant_links_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "consultant_links_person_id_fkey",
+"columns": [
+"person_id"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "consultant_links_invited_email_check",
+"def": "CHECK (((invited_email = lower(TRIM(BOTH FROM invited_email))) AND (invited_email ~~ '%@%'::text)))"
+},
+{
+"name": "consultant_links_status_check",
+"def": "CHECK ((status = ANY (ARRAY['invited'::text, 'active'::text, 'ended'::text])))"
+}
+],
+"indexes": [
+{
+"name": "consultant_links_live",
+"unique": true,
+"def": "(org_id, consultant_id) WHERE (status <> 'ended'::text)"
+},
+{
+"name": "consultant_links_person",
+"unique": false,
+"def": "(person_id) WHERE (person_id IS NOT NULL)"
+},
+{
+"name": "consultant_links_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "consultant_links_select",
+"cmd": "SELECT",
+"using": "(is_admin_of(org_id) OR (person_id = auth.uid()))",
+"check": null
+}
+],
+"triggers": [
+"a0_created_by"
+],
+"catalog": {
+"table_name": "consultant_links",
+"area": "settings",
+"scope": "clinic",
+"tier": "S1",
+"module": "core",
+"patient_column": null,
+"owner_column": "person_id",
+"note": "F-057; RPC writes only"
+}
+},
+{
+"name": "consultants",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "consultants_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "consultants_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "consultants_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "consultants_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "consultants_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "consultants_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "admin_delete",
+"cmd": "DELETE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'settings'::text, 'edit'::text))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "(authz_allow(org_id, branch_id, 'settings'::text, 'view'::text) OR authz_allow(org_id, branch_id, 'appointments'::text, 'view'::text))",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'settings'::text, 'edit'::text))",
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'settings'::text, 'edit'::text))"
+}
+],
+"triggers": [
+"a0_created_by",
+"consultants_touch"
+],
+"catalog": {
+"table_name": "consultants",
+"area": "settings",
+"scope": "clinic",
+"tier": "S1",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "corrections",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "area",
+"type": "text",
+"nullable": false
+}
+],
+"foreignKeys": [
+{
+"name": "corrections_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "corrections_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "corrections_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "corrections_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "corrections_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "own_delete",
+"cmd": "DELETE",
+"using": "(can_branch(org_id, branch_id) AND ((created_by = auth.uid()) OR is_admin_of(org_id)))",
+"check": null
+},
+{
+"name": "ins",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND (created_by = auth.uid()))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "(authz_allow(org_id, branch_id, area, 'view'::text, opd_no) OR ((created_by = auth.uid()) AND can_branch(org_id, branch_id)))",
+"check": null
+},
+{
+"name": "own_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND ((created_by = auth.uid()) OR is_admin_of(org_id)))",
+"check": "(can_branch(org_id, branch_id) AND ((created_by = auth.uid()) OR is_admin_of(org_id)))"
+}
+],
+"triggers": [
+"a0_created_by",
+"corrections_area",
+"corrections_touch"
+],
+"catalog": {
+"table_name": "corrections",
+"area": "treatment",
+"scope": "branch",
+"tier": "S3",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": "change log of saved records; each row is read by the area of the record it corrects (column area)"
+}
+},
+{
+"name": "data_catalog",
+"rls": true,
+"pk": [
+"table_name"
+],
+"uniques": [],
+"columns": [
+{
+"name": "table_name",
+"type": "text",
+"nullable": false
+},
+{
+"name": "area",
+"type": "text",
+"nullable": true
+},
+{
+"name": "scope",
+"type": "text",
+"nullable": false
+},
+{
+"name": "tier",
+"type": "text",
+"nullable": false
+},
+{
+"name": "module",
+"type": "text",
+"nullable": false
+},
+{
+"name": "patient_column",
+"type": "text",
+"nullable": true
+},
+{
+"name": "owner_column",
+"type": "text",
+"nullable": true
+},
+{
+"name": "note",
+"type": "text",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "data_catalog_area_fkey",
+"columns": [
+"area"
+],
+"refTable": "permission_areas",
+"refColumns": [
+"area"
+],
+"onDelete": "NO ACTION",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "data_catalog_module_check",
+"def": "CHECK ((module = ANY (ARRAY['core'::text, 'dental'::text, 'private'::text])))"
+},
+{
+"name": "data_catalog_scope_check",
+"def": "CHECK ((scope = ANY (ARRAY['clinic'::text, 'branch'::text, 'person'::text, 'global'::text])))"
+},
+{
+"name": "data_catalog_tier_check",
+"def": "CHECK ((tier = ANY (ARRAY['S0'::text, 'S1'::text, 'S2'::text, 'S3'::text, 'S4'::text, 'S5'::text])))"
+}
+],
+"indexes": [
+{
+"name": "data_catalog_pkey",
+"unique": true,
+"def": "(table_name)"
+}
+],
+"policies": [
+{
+"name": "catalog_select",
+"cmd": "SELECT",
+"using": "true",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "data_catalog",
+"area": null,
+"scope": "global",
+"tier": "S0",
+"module": "private",
+"patient_column": null,
+"owner_column": null,
+"note": "this list"
+}
+},
+{
+"name": "deleted_items",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "label",
+"type": "text",
+"nullable": false
+},
+{
+"name": "who",
+"type": "text",
+"nullable": false,
+"default": "''::text"
+},
+{
+"name": "what",
+"type": "text",
+"nullable": false,
+"default": "''::text"
+},
+{
+"name": "undo",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "by_person",
+"type": "uuid",
+"nullable": false,
+"default": "auth.uid()"
+},
+{
+"name": "by_name",
+"type": "text",
+"nullable": false,
+"default": "''::text"
+},
+{
+"name": "by_admin",
+"type": "boolean",
+"nullable": false,
+"default": "false"
+},
+{
+"name": "deleted_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "seen",
+"type": "boolean",
+"nullable": false,
+"default": "false"
+},
+{
+"name": "restored_by",
+"type": "text",
+"nullable": true
+},
+{
+"name": "restored_at",
+"type": "timestamp with time zone",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "deleted_items_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "deleted_items_by_person_fkey",
+"columns": [
+"by_person"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "deleted_items_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "deleted_items_pkey",
+"unique": true,
+"def": "(org_id, id)"
+},
+{
+"name": "deleted_items_recent",
+"unique": false,
+"def": "(org_id, branch_id, deleted_at DESC)"
+}
+],
+"policies": [
+{
+"name": "trash_write",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND (by_person = auth.uid()) AND (by_admin = is_admin_of(org_id)) AND (restored_at IS NULL))"
+},
+{
+"name": "trash_read",
+"cmd": "SELECT",
+"using": "(can_branch(org_id, branch_id) AND (deleted_at > (now() - '30 days'::interval)) AND (is_admin_of(org_id) OR (by_person = auth.uid())))",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "deleted_items",
+"area": null,
+"scope": "branch",
+"tier": "S3",
+"module": "dental",
+"patient_column": null,
+"owner_column": "by_person",
+"note": "trash with undo copies (G9)"
+}
+},
+{
+"name": "dental_templates",
+"rls": true,
+"pk": [
+"tbl",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "tbl",
+"type": "text",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+}
+],
+"foreignKeys": [],
+"checks": [
+{
+"name": "dental_templates_tbl_check",
+"def": "CHECK ((tbl = ANY (ARRAY['procedures'::text, 'offers'::text, 'labs'::text, 'consultants'::text])))"
+}
+],
+"indexes": [
+{
+"name": "dental_templates_pkey",
+"unique": true,
+"def": "(tbl, id)"
+}
+],
+"policies": [
+{
+"name": "templates_read",
+"cmd": "SELECT",
+"using": "true",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "dental_templates",
+"area": null,
+"scope": "global",
+"tier": "S0",
+"module": "dental",
+"patient_column": null,
+"owner_column": null,
+"note": null
+}
+},
+{
+"name": "dpdp_requests",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false,
+"default": "gen_random_uuid()"
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "patient_ref",
+"type": "text",
+"nullable": true
+},
+{
+"name": "person_name",
+"type": "text",
+"nullable": false
+},
+{
+"name": "contact",
+"type": "text",
+"nullable": true
+},
+{
+"name": "kind",
+"type": "text",
+"nullable": false
+},
+{
+"name": "details",
+"type": "text",
+"nullable": true
+},
+{
+"name": "status",
+"type": "text",
+"nullable": false,
+"default": "'open'::text"
+},
+{
+"name": "answer",
+"type": "text",
+"nullable": true
+},
+{
+"name": "received_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "due_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "(now() + '30 days'::interval)"
+},
+{
+"name": "closed_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "closed_by",
+"type": "uuid",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "dpdp_requests_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "dpdp_requests_kind_check",
+"def": "CHECK ((kind = ANY (ARRAY['access'::text, 'correction'::text, 'erasure'::text, 'withdraw_consent'::text, 'grievance'::text, 'nominee'::text])))"
+},
+{
+"name": "dpdp_requests_status_check",
+"def": "CHECK ((status = ANY (ARRAY['open'::text, 'done'::text, 'declined'::text])))"
+}
+],
+"indexes": [
+{
+"name": "dpdp_requests_org_idx",
+"unique": false,
+"def": "(org_id, status, due_at)"
+},
+{
+"name": "dpdp_requests_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "dpdp_admin_add",
+"cmd": "INSERT",
+"using": null,
+"check": "(is_admin_of(org_id) AND (status = 'open'::text) AND (created_by = auth.uid()))"
+},
+{
+"name": "dpdp_admin_read",
+"cmd": "SELECT",
+"using": "is_admin_of(org_id)",
+"check": null
+}
+],
+"triggers": [
+"a0_created_by"
+],
+"catalog": {
+"table_name": "dpdp_requests",
+"area": "team",
+"scope": "clinic",
+"tier": "S5",
+"module": "core",
+"patient_column": null,
+"owner_column": "created_by",
+"note": "DPDP"
+}
+},
+{
+"name": "expenses",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "expenses_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "expenses_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "expenses_bill_ref_idx",
+"unique": false,
+"def": "(org_id, ((doc ->> 'bill'::text)))"
+},
+{
+"name": "expenses_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "expenses_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "expenses_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "expenses_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "expenses_delete",
+"cmd": "DELETE",
+"using": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'expenses'::text, 'edit'::text))",
+"check": null
+},
+{
+"name": "expenses_write",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'expenses'::text, 'edit'::text))"
+},
+{
+"name": "expenses_read",
+"cmd": "SELECT",
+"using": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'expenses'::text, 'view'::text))",
+"check": null
+},
+{
+"name": "expenses_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'expenses'::text, 'edit'::text))",
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'expenses'::text, 'edit'::text))"
+}
+],
+"triggers": [
+"a0_created_by",
+"expenses_money",
+"expenses_touch"
+],
+"catalog": {
+"table_name": "expenses",
+"area": "expenses",
+"scope": "branch",
+"tier": "S4",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "findings",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "needs_sign_off",
+"type": "boolean",
+"nullable": false,
+"default": "false"
+},
+{
+"name": "signed_off_by",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "signed_off_at",
+"type": "timestamp with time zone",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "findings_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "findings_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "findings_signed_off_by_fkey",
+"columns": [
+"signed_off_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "findings_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "findings_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "findings_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "findings_pkey",
+"unique": true,
+"def": "(org_id, id)"
+},
+{
+"name": "findings_sign_off_idx",
+"unique": false,
+"def": "(org_id) WHERE needs_sign_off"
+}
+],
+"policies": [
+{
+"name": "grid_delete",
+"cmd": "DELETE",
+"using": "(can_branch(org_id, branch_id) AND can_write(org_id, 'medical'::text, 'draft'::text, opd_no, created_by))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'medical'::text, 'draft'::text, opd_no, created_by))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, branch_id, 'medical'::text, 'view'::text, opd_no)",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND can_write(org_id, 'medical'::text, 'draft'::text, opd_no, created_by))",
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'medical'::text, 'draft'::text, opd_no, created_by))"
+}
+],
+"triggers": [
+"a0_created_by",
+"findings_draft",
+"findings_touch"
+],
+"catalog": {
+"table_name": "findings",
+"area": "medical",
+"scope": "branch",
+"tier": "S3",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "images",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "needs_sign_off",
+"type": "boolean",
+"nullable": false,
+"default": "false"
+},
+{
+"name": "signed_off_by",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "signed_off_at",
+"type": "timestamp with time zone",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "images_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "images_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "images_signed_off_by_fkey",
+"columns": [
+"signed_off_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "images_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "images_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "images_file_ref_idx",
+"unique": false,
+"def": "(org_id, ((doc ->> 'file'::text)))"
+},
+{
+"name": "images_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "images_pkey",
+"unique": true,
+"def": "(org_id, id)"
+},
+{
+"name": "images_sign_off_idx",
+"unique": false,
+"def": "(org_id) WHERE needs_sign_off"
+}
+],
+"policies": [
+{
+"name": "grid_delete",
+"cmd": "DELETE",
+"using": "(can_branch(org_id, branch_id) AND can_write(org_id, 'medical'::text, 'draft'::text, opd_no, created_by))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'medical'::text, 'draft'::text, opd_no, created_by))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, branch_id, 'medical'::text, 'view'::text, opd_no)",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND can_write(org_id, 'medical'::text, 'draft'::text, opd_no, created_by))",
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'medical'::text, 'draft'::text, opd_no, created_by))"
+}
+],
+"triggers": [
+"a0_created_by",
+"images_draft",
+"images_touch"
+],
+"catalog": {
+"table_name": "images",
+"area": "medical",
+"scope": "branch",
+"tier": "S3",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "invites",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false,
+"default": "gen_random_uuid()"
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "full_name",
+"type": "text",
+"nullable": true
+},
+{
+"name": "phone",
+"type": "text",
+"nullable": true
+},
+{
+"name": "email",
+"type": "text",
+"nullable": true
+},
+{
+"name": "kind",
+"type": "text",
+"nullable": false,
+"default": "'staff'::text"
+},
+{
+"name": "is_admin",
+"type": "boolean",
+"nullable": false,
+"default": "false"
+},
+{
+"name": "roles",
+"type": "text[]",
+"nullable": false,
+"default": "'{}'::text[]"
+},
+{
+"name": "all_branches",
+"type": "boolean",
+"nullable": false,
+"default": "true"
+},
+{
+"name": "branch_ids",
+"type": "uuid[]",
+"nullable": false,
+"default": "'{}'::uuid[]"
+},
+{
+"name": "status",
+"type": "text",
+"nullable": false,
+"default": "'pending'::text"
+},
+{
+"name": "invited_by",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "accepted_by",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "expires_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "(now() + '14 days'::interval)"
+},
+{
+"name": "decided_at",
+"type": "timestamp with time zone",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "invites_accepted_by_fkey",
+"columns": [
+"accepted_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "invites_invited_by_fkey",
+"columns": [
+"invited_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "invites_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "invites_check",
+"def": "CHECK (((phone IS NOT NULL) OR (email IS NOT NULL)))"
+},
+{
+"name": "invites_kind_check",
+"def": "CHECK ((kind = ANY (ARRAY['staff'::text, 'external'::text])))"
+},
+{
+"name": "invites_status_check",
+"def": "CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'declined'::text, 'cancelled'::text])))"
+}
+],
+"indexes": [
+{
+"name": "invites_email_idx",
+"unique": false,
+"def": "(email) WHERE (status = 'pending'::text)"
+},
+{
+"name": "invites_phone_idx",
+"unique": false,
+"def": "(phone) WHERE (status = 'pending'::text)"
+},
+{
+"name": "invites_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "invites_read",
+"cmd": "SELECT",
+"using": "(is_admin_of(org_id) OR ((status = 'pending'::text) AND ((phone = my_phone()) OR (email = my_email()))))",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "invites",
+"area": "team",
+"scope": "clinic",
+"tier": "S5",
+"module": "core",
+"patient_column": null,
+"owner_column": null,
+"note": null
+}
+},
+{
+"name": "lab_orders",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "lab_orders_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "lab_orders_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "lab_orders_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "lab_orders_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "lab_orders_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "lab_orders_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "admin_delete",
+"cmd": "DELETE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'lab_orders'::text, 'assigned'::text, opd_no, created_by))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, branch_id, 'lab_orders'::text, 'view'::text, opd_no)",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND can_write(org_id, 'lab_orders'::text, 'assigned'::text, opd_no, created_by))",
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'lab_orders'::text, 'assigned'::text, opd_no, created_by))"
+}
+],
+"triggers": [
+"a0_created_by",
+"lab_orders_touch"
+],
+"catalog": {
+"table_name": "lab_orders",
+"area": "lab_orders",
+"scope": "branch",
+"tier": "S3",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "labs",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "labs_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "labs_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "labs_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "labs_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "labs_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "labs_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "admin_delete",
+"cmd": "DELETE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'prices'::text, 'edit'::text))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, branch_id, 'prices'::text, 'view'::text)",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'prices'::text, 'edit'::text))",
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'prices'::text, 'edit'::text))"
+}
+],
+"triggers": [
+"a0_created_by",
+"labs_touch"
+],
+"catalog": {
+"table_name": "labs",
+"area": "prices",
+"scope": "clinic",
+"tier": "S1",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "leaves",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "leaves_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "leaves_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "leaves_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "leaves_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "leaves_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "staff_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND (created_by = auth.uid()))"
+},
+{
+"name": "staff_read",
+"cmd": "SELECT",
+"using": "(can_branch(org_id, branch_id) AND can_staff_row(org_id, created_by, 'view'::text))",
+"check": null
+},
+{
+"name": "staff_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND (is_admin_of(org_id) OR has_permission(org_id, 'staff'::text, 'edit'::text)))",
+"check": "(can_branch(org_id, branch_id) AND (is_admin_of(org_id) OR has_permission(org_id, 'staff'::text, 'edit'::text)))"
+}
+],
+"triggers": [
+"a0_created_by",
+"leaves_touch"
+],
+"catalog": {
+"table_name": "leaves",
+"area": "staff",
+"scope": "branch",
+"tier": "S2",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "offers",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "offers_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "offers_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "offers_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "offers_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "offers_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "offers_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "admin_delete",
+"cmd": "DELETE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'prices'::text, 'edit'::text))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, branch_id, 'prices'::text, 'view'::text)",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'prices'::text, 'edit'::text))",
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'prices'::text, 'edit'::text))"
+}
+],
+"triggers": [
+"a0_created_by",
+"offers_money",
+"offers_touch"
+],
+"catalog": {
+"table_name": "offers",
+"area": "prices",
+"scope": "clinic",
+"tier": "S1",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "org_counters",
+"rls": true,
+"pk": [
+"org_id",
+"series"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "series",
+"type": "text",
+"nullable": false
+},
+{
+"name": "value",
+"type": "bigint",
+"nullable": false
+}
+],
+"foreignKeys": [
+{
+"name": "org_counters_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "org_counters_pkey",
+"unique": true,
+"def": "(org_id, series)"
+}
+],
+"policies": [],
+"triggers": [],
+"catalog": {
+"table_name": "org_counters",
+"area": null,
+"scope": "clinic",
+"tier": "S0",
+"module": "private",
+"patient_column": null,
+"owner_column": null,
+"note": "patient number series; RPC only"
+}
+},
+{
+"name": "org_subscriptions",
+"rls": true,
+"pk": [
+"org_id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "plan",
+"type": "text",
+"nullable": false,
+"default": "'trial'::text"
+},
+{
+"name": "status",
+"type": "text",
+"nullable": false,
+"default": "'trial'::text"
+},
+{
+"name": "trial_ends_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "org_subscriptions_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "org_subscriptions_status_check",
+"def": "CHECK ((status = ANY (ARRAY['trial'::text, 'active'::text, 'past_due'::text, 'cancelled'::text])))"
+}
+],
+"indexes": [
+{
+"name": "org_subscriptions_pkey",
+"unique": true,
+"def": "(org_id)"
+}
+],
+"policies": [
+{
+"name": "subscriptions_admin_read",
+"cmd": "SELECT",
+"using": "is_admin_of(org_id)",
+"check": null
+}
+],
+"triggers": [
+"org_subscriptions_touch"
+],
+"catalog": {
+"table_name": "org_subscriptions",
+"area": "billing",
+"scope": "clinic",
+"tier": "S4",
+"module": "core",
+"patient_column": null,
+"owner_column": null,
+"note": null
+}
+},
+{
+"name": "orgs",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [
+[
+"code"
+]
+],
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false,
+"default": "gen_random_uuid()"
+},
+{
+"name": "code",
+"type": "text",
+"nullable": false
+},
+{
+"name": "name",
+"type": "text",
+"nullable": false
+},
+{
+"name": "kind",
+"type": "text",
+"nullable": false,
+"default": "'clinic'::text"
+},
+{
+"name": "products",
+"type": "text[]",
+"nullable": false,
+"default": "ARRAY['dentalos'::text]"
+},
+{
+"name": "settings",
+"type": "jsonb",
+"nullable": false,
+"default": "'{}'::jsonb"
+},
+{
+"name": "is_sample",
+"type": "boolean",
+"nullable": false,
+"default": "false"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "closed_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "closed_by",
+"type": "uuid",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "orgs_closed_by_fkey",
+"columns": [
+"closed_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "orgs_created_by_fkey",
+"columns": [
+"created_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "orgs_kind_check",
+"def": "CHECK ((kind = ANY (ARRAY['clinic'::text, 'consultant_practice'::text, 'lab'::text])))"
+}
+],
+"indexes": [
+{
+"name": "orgs_code_key",
+"unique": true,
+"def": "(code)"
+},
+{
+"name": "orgs_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "orgs_member_read",
+"cmd": "SELECT",
+"using": "is_member(id)",
+"check": null
+},
+{
+"name": "orgs_admin_update",
+"cmd": "UPDATE",
+"using": "is_admin_of(id)",
+"check": "is_admin_of(id)"
+}
+],
+"triggers": [
+"orgs_add_subscription",
+"orgs_touch"
+],
+"catalog": {
+"table_name": "orgs",
+"area": null,
+"scope": "clinic",
+"tier": "S1",
+"module": "core",
+"patient_column": null,
+"owner_column": null,
+"note": null
+}
+},
+{
+"name": "patient_assignees",
+"rls": true,
+"pk": [
+"org_id",
+"opd_no",
+"person_id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": false
+},
+{
+"name": "person_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "assigned_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "assigned_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "patient_assignees_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "patient_assignees_person_id_fkey",
+"columns": [
+"person_id"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "patient_assignees_person_idx",
+"unique": false,
+"def": "(person_id, org_id)"
+},
+{
+"name": "patient_assignees_pkey",
+"unique": true,
+"def": "(org_id, opd_no, person_id)"
+}
+],
+"policies": [
+{
+"name": "assignees_read",
+"cmd": "SELECT",
+"using": "(is_admin_of(org_id) OR (person_id = auth.uid()))",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "patient_assignees",
+"area": "team",
+"scope": "clinic",
+"tier": "S2",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "person_id",
+"note": "care team"
+}
+},
+{
+"name": "patient_consents",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false,
+"default": "gen_random_uuid()"
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "patient_ref",
+"type": "text",
+"nullable": false
+},
+{
+"name": "purpose",
+"type": "text",
+"nullable": false
+},
+{
+"name": "given",
+"type": "boolean",
+"nullable": false
+},
+{
+"name": "noted_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "noted_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+}
+],
+"foreignKeys": [
+{
+"name": "patient_consents_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "patient_consents_purpose_check",
+"def": "CHECK ((purpose = ANY (ARRAY['treatment'::text, 'reminders'::text, 'photos'::text, 'marketing'::text, 'share_with_lab'::text, 'share_with_consultant'::text])))"
+}
+],
+"indexes": [
+{
+"name": "patient_consents_idx",
+"unique": false,
+"def": "(org_id, patient_ref, purpose, noted_at DESC)"
+},
+{
+"name": "patient_consents_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "consents_add",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND (noted_by = auth.uid()) AND can_write(org_id, 'patient_details'::text, 'assigned'::text, patient_ref, auth.uid()))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, branch_id, 'patient_details'::text, 'view'::text, patient_ref)",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "patient_consents",
+"area": "patient_details",
+"scope": "clinic",
+"tier": "S2",
+"module": "dental",
+"patient_column": "patient_ref",
+"owner_column": "noted_by",
+"note": null
+}
+},
+{
+"name": "patient_medical",
+"rls": true,
+"pk": [
+"org_id",
+"patient_id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "patient_id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "allergies",
+"type": "text[]",
+"nullable": false,
+"default": "'{}'::text[]"
+},
+{
+"name": "conditions",
+"type": "text[]",
+"nullable": false,
+"default": "'{}'::text[]"
+},
+{
+"name": "medications",
+"type": "text[]",
+"nullable": false,
+"default": "'{}'::text[]"
+},
+{
+"name": "is_pregnant",
+"type": "boolean",
+"nullable": true
+},
+{
+"name": "notes",
+"type": "text",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false,
+"default": "'{}'::jsonb"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "updated_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "patient_medical_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "patient_medical_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "patient_medical_pkey",
+"unique": true,
+"def": "(org_id, patient_id)"
+}
+],
+"policies": [
+{
+"name": "medical_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(is_member(org_id) AND can_write(org_id, 'medical'::text, 'draft'::text, opd_no, created_by))"
+},
+{
+"name": "medical_select",
+"cmd": "SELECT",
+"using": "(is_member(org_id) AND can_read(org_id, 'medical'::text, opd_no))",
+"check": null
+},
+{
+"name": "medical_update",
+"cmd": "UPDATE",
+"using": "(is_member(org_id) AND can_write(org_id, 'medical'::text, 'draft'::text, opd_no, created_by))",
+"check": "(is_member(org_id) AND can_write(org_id, 'medical'::text, 'draft'::text, opd_no, created_by))"
+}
+],
+"triggers": [
+"a0_created_by"
+],
+"catalog": {
+"table_name": "patient_medical",
+"area": "medical",
+"scope": "clinic",
+"tier": "S3",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "patients",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "referrer_id",
+"type": "text",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "patients_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "patients_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "patients_referrer_fk",
+"columns": [
+"org_id",
+"referrer_id"
+],
+"refTable": "referrers",
+"refColumns": [
+"org_id",
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "patients_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "patients_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "patients_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "patients_pkey",
+"unique": true,
+"def": "(org_id, id)"
+},
+{
+"name": "patients_referrer_idx",
+"unique": false,
+"def": "(org_id, referrer_id) WHERE (referrer_id IS NOT NULL)"
+}
+],
+"policies": [
+{
+"name": "admin_delete",
+"cmd": "DELETE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'patient_details'::text, 'assigned'::text, COALESCE(opd_no, id), created_by))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, NULL::uuid, 'patient_details'::text, 'view'::text, COALESCE(opd_no, id))",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(is_member(org_id) AND can_write(org_id, 'patient_details'::text, 'assigned'::text, COALESCE(opd_no, id), created_by))",
+"check": "(is_member(org_id) AND can_write(org_id, 'patient_details'::text, 'assigned'::text, COALESCE(opd_no, id), created_by))"
+}
+],
+"triggers": [
+"a0_created_by",
+"patients_drop_medical",
+"patients_route_medical",
+"patients_touch"
+],
+"catalog": {
+"table_name": "patients",
+"area": "patient_details",
+"scope": "clinic",
+"tier": "S2",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": "read by the grid's patient_details level (assigned roles: their care team only); was clinic-wide (G1)"
+}
+},
+{
+"name": "payments",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "credit_branch_id",
+"type": "uuid",
+"nullable": false
+}
+],
+"foreignKeys": [
+{
+"name": "payments_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "payments_credit_branch_id_fkey",
+"columns": [
+"credit_branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "payments_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "payments_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "payments_credit_idx",
+"unique": false,
+"def": "(org_id, credit_branch_id)"
+},
+{
+"name": "payments_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "payments_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "payments_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "admin_delete",
+"cmd": "DELETE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'collect_payment'::text, 'edit'::text))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "((can_branch(org_id, branch_id) OR can_branch(org_id, credit_branch_id)) AND (has_permission(org_id, 'collect_payment'::text, 'view'::text) OR has_permission(org_id, 'expenses'::text, 'view'::text)))",
+"check": null
+},
+{
+"name": "admin_update",
+"cmd": "UPDATE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))"
+}
+],
+"triggers": [
+"a0_created_by",
+"payments_default_credit",
+"payments_money",
+"payments_touch"
+],
+"catalog": {
+"table_name": "payments",
+"area": "collect_payment",
+"scope": "branch",
+"tier": "S4",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "payouts",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "payouts_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "payouts_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "payouts_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "payouts_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "payouts_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "payouts_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'payouts'::text, 'edit'::text))"
+},
+{
+"name": "payouts_read",
+"cmd": "SELECT",
+"using": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'payouts'::text, 'edit'::text))",
+"check": null
+},
+{
+"name": "payouts_update",
+"cmd": "UPDATE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))"
+}
+],
+"triggers": [
+"a0_created_by",
+"payouts_touch"
+],
+"catalog": {
+"table_name": "payouts",
+"area": "payouts",
+"scope": "branch",
+"tier": "S4",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "people",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "full_name",
+"type": "text",
+"nullable": true
+},
+{
+"name": "phone",
+"type": "text",
+"nullable": true
+},
+{
+"name": "email",
+"type": "text",
+"nullable": true
+},
+{
+"name": "contact_phone",
+"type": "text",
+"nullable": true
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "people_id_fkey",
+"columns": [
+"id"
+],
+"refTable": "auth.users",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "people_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "people_self_read",
+"cmd": "SELECT",
+"using": "((id = auth.uid()) OR (EXISTS ( SELECT 1\n   FROM (affiliations mine\n     JOIN affiliations theirs ON ((theirs.org_id = mine.org_id)))\n  WHERE ((mine.person_id = auth.uid()) AND (mine.status = 'active'::text) AND (theirs.person_id = people.id) AND (theirs.status = 'active'::text) AND (theirs.kind <> 'support'::text)))))",
+"check": null
+},
+{
+"name": "people_self_update",
+"cmd": "UPDATE",
+"using": "(id = auth.uid())",
+"check": "(id = auth.uid())"
+}
+],
+"triggers": [
+"people_touch"
+],
+"catalog": {
+"table_name": "people",
+"area": null,
+"scope": "person",
+"tier": "S2",
+"module": "core",
+"patient_column": null,
+"owner_column": "id",
+"note": null
+}
+},
+{
+"name": "permission_areas",
+"rls": true,
+"pk": [
+"area"
+],
+"uniques": [],
+"columns": [
+{
+"name": "area",
+"type": "text",
+"nullable": false
+},
+{
+"name": "label",
+"type": "text",
+"nullable": false
+},
+{
+"name": "sort",
+"type": "integer",
+"nullable": false
+}
+],
+"foreignKeys": [],
+"checks": [],
+"indexes": [
+{
+"name": "permission_areas_pkey",
+"unique": true,
+"def": "(area)"
+}
+],
+"policies": [
+{
+"name": "areas_read",
+"cmd": "SELECT",
+"using": "true",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "permission_areas",
+"area": null,
+"scope": "global",
+"tier": "S0",
+"module": "core",
+"patient_column": null,
+"owner_column": null,
+"note": null
+}
+},
+{
+"name": "prescriptions",
+"rls": true,
+"pk": [
+"org_id",
+"record_id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "record_id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "rx",
+"type": "text",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "updated_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "prescriptions_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "prescriptions_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "prescriptions_branch",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "prescriptions_pkey",
+"unique": true,
+"def": "(org_id, record_id)"
+}
+],
+"policies": [
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, branch_id, 'prescriptions'::text, 'view'::text, opd_no)",
+"check": null
+}
+],
+"triggers": [
+"a0_created_by"
+],
+"catalog": {
+"table_name": "prescriptions",
+"area": "prescriptions",
+"scope": "branch",
+"tier": "S3",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": "G6: one per treatment record, written only by the record's trigger"
+}
+},
+{
+"name": "procedures",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "procedures_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "procedures_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "procedures_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "procedures_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "procedures_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "procedures_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "admin_delete",
+"cmd": "DELETE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'prices'::text, 'edit'::text))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, NULL::uuid, 'prices'::text, 'view'::text)",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'prices'::text, 'edit'::text))",
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'prices'::text, 'edit'::text))"
+}
+],
+"triggers": [
+"a0_created_by",
+"procedures_money",
+"procedures_touch"
+],
+"catalog": {
+"table_name": "procedures",
+"area": "prices",
+"scope": "clinic",
+"tier": "S1",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "recall_due",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "recall_due_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "recall_due_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "recall_due_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "recall_due_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "recall_due_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "recall_due_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "grid_delete",
+"cmd": "DELETE",
+"using": "(can_branch(org_id, branch_id) AND can_write(org_id, 'appointments'::text, 'own'::text, opd_no, created_by))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'appointments'::text, 'own'::text, opd_no, created_by))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "(authz_allow(org_id, branch_id, 'appointments'::text, 'view'::text, opd_no, created_by) OR authz_allow(org_id, branch_id, 'queue'::text, 'view'::text, opd_no, created_by))",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND can_write(org_id, 'appointments'::text, 'own'::text, opd_no, created_by))",
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'appointments'::text, 'own'::text, opd_no, created_by))"
+}
+],
+"triggers": [
+"a0_created_by",
+"recall_due_touch"
+],
+"catalog": {
+"table_name": "recall_due",
+"area": "appointments",
+"scope": "branch",
+"tier": "S1",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "referrers",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "name",
+"type": "text",
+"nullable": false
+},
+{
+"name": "phone",
+"type": "text",
+"nullable": true
+},
+{
+"name": "practice",
+"type": "text",
+"nullable": true
+},
+{
+"name": "speciality",
+"type": "text",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false,
+"default": "'{}'::jsonb"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "removed_at",
+"type": "timestamp with time zone",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "referrers_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "referrers_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "referrers_name_check",
+"def": "CHECK ((length(TRIM(BOTH FROM name)) > 0))"
+}
+],
+"indexes": [
+{
+"name": "referrers_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "referrers_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND (created_by = auth.uid()) AND can_write(org_id, 'patient_details'::text, 'own'::text, NULL::text, created_by))"
+},
+{
+"name": "referrers_select",
+"cmd": "SELECT",
+"using": "(is_member(org_id) AND can_read(org_id, 'patient_details'::text, NULL::text))",
+"check": null
+},
+{
+"name": "referrers_update",
+"cmd": "UPDATE",
+"using": "(is_member(org_id) AND can_write(org_id, 'patient_details'::text, 'own'::text, NULL::text, created_by))",
+"check": "(is_member(org_id) AND can_write(org_id, 'patient_details'::text, 'own'::text, NULL::text, created_by))"
+}
+],
+"triggers": [
+"a0_created_by",
+"referrers_touch"
+],
+"catalog": {
+"table_name": "referrers",
+"area": "patient_details",
+"scope": "clinic",
+"tier": "S2",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": "F-048 referring doctors"
+}
+},
+{
+"name": "role_permission_defaults",
+"rls": true,
+"pk": [
+"role",
+"area"
+],
+"uniques": [],
+"columns": [
+{
+"name": "role",
+"type": "text",
+"nullable": false
+},
+{
+"name": "area",
+"type": "text",
+"nullable": false
+},
+{
+"name": "level",
+"type": "text",
+"nullable": false
+}
+],
+"foreignKeys": [
+{
+"name": "role_permission_defaults_area_fkey",
+"columns": [
+"area"
+],
+"refTable": "permission_areas",
+"refColumns": [
+"area"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "role_permission_defaults_level_check",
+"def": "CHECK ((level = ANY (ARRAY['none'::text, 'view'::text, 'draft'::text, 'own'::text, 'assigned'::text, 'edit'::text, 'full'::text])))"
+}
+],
+"indexes": [
+{
+"name": "role_permission_defaults_pkey",
+"unique": true,
+"def": "(role, area)"
+}
+],
+"policies": [
+{
+"name": "defaults_read",
+"cmd": "SELECT",
+"using": "true",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "role_permission_defaults",
+"area": null,
+"scope": "global",
+"tier": "S0",
+"module": "core",
+"patient_column": null,
+"owner_column": null,
+"note": null
+}
+},
+{
+"name": "share_grants",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false,
+"default": "gen_random_uuid()"
+},
+{
+"name": "from_org",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "patient_id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "to_person",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "to_org",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "scope",
+"type": "text[]",
+"nullable": false
+},
+{
+"name": "expires_at",
+"type": "timestamp with time zone",
+"nullable": false
+},
+{
+"name": "granted_by",
+"type": "uuid",
+"nullable": false,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "revoked_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "revoked_by",
+"type": "uuid",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "share_grants_from_org_fkey",
+"columns": [
+"from_org"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "share_grants_from_org_patient_id_fkey",
+"columns": [
+"from_org",
+"patient_id"
+],
+"refTable": "patients",
+"refColumns": [
+"org_id",
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "share_grants_to_org_fkey",
+"columns": [
+"to_org"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "share_grants_to_person_fkey",
+"columns": [
+"to_person"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "share_grants_check",
+"def": "CHECK (((to_person IS NOT NULL) OR (to_org IS NOT NULL)))"
+},
+{
+"name": "share_grants_check1",
+"def": "CHECK ((expires_at > created_at))"
+},
+{
+"name": "share_grants_scope_check",
+"def": "CHECK (((array_length(scope, 1) > 0) AND (scope <@ ARRAY['case_packet'::text, 'visits'::text, 'bills'::text])))"
+}
+],
+"indexes": [
+{
+"name": "share_grants_org",
+"unique": false,
+"def": "(to_org) WHERE (revoked_at IS NULL)"
+},
+{
+"name": "share_grants_person",
+"unique": false,
+"def": "(to_person) WHERE (revoked_at IS NULL)"
+},
+{
+"name": "share_grants_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "share_grants_select",
+"cmd": "SELECT",
+"using": "(is_admin_of(from_org) OR ((revoked_at IS NULL) AND (expires_at > now()) AND ((to_person = auth.uid()) OR ((to_org IS NOT NULL) AND is_member(to_org)))))",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "share_grants",
+"area": "medical",
+"scope": "clinic",
+"tier": "S3",
+"module": "core",
+"patient_column": "patient_id",
+"owner_column": "granted_by",
+"note": "rule 9: the only cross-clinic path; RPC writes only"
+}
+},
+{
+"name": "staff",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "staff_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "staff_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "staff_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "staff_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "staff_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "staff_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "admin_delete",
+"cmd": "DELETE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'staff'::text, 'edit'::text))"
+},
+{
+"name": "branch_read",
+"cmd": "SELECT",
+"using": "can_branch(org_id, branch_id)",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'staff'::text, 'edit'::text))",
+"check": "(can_branch(org_id, branch_id) AND has_permission(org_id, 'staff'::text, 'edit'::text))"
+}
+],
+"triggers": [
+"a0_created_by",
+"staff_file_pay",
+"staff_touch"
+],
+"catalog": {
+"table_name": "staff",
+"area": "staff",
+"scope": "branch",
+"tier": "S1",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": "names, roles, phones; pay is in staff_pay"
+}
+},
+{
+"name": "staff_pay",
+"rls": true,
+"pk": [
+"org_id",
+"staff_id",
+"branch_id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "staff_id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "daily_pay",
+"type": "numeric(10,2)",
+"nullable": true
+},
+{
+"name": "share_pct",
+"type": "numeric(5,2)",
+"nullable": true
+},
+{
+"name": "updated_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "staff_pay_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "staff_pay_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "staff_pay_org_id_staff_id_fkey",
+"columns": [
+"org_id",
+"staff_id"
+],
+"refTable": "staff",
+"refColumns": [
+"org_id",
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "staff_pay_daily_pay_check",
+"def": "CHECK (((daily_pay IS NULL) OR (daily_pay >= (0)::numeric)))"
+},
+{
+"name": "staff_pay_share_pct_check",
+"def": "CHECK (((share_pct IS NULL) OR ((share_pct >= (0)::numeric) AND (share_pct <= (100)::numeric))))"
+}
+],
+"indexes": [
+{
+"name": "staff_pay_pkey",
+"unique": true,
+"def": "(org_id, staff_id, branch_id)"
+}
+],
+"policies": [
+{
+"name": "ins",
+"cmd": "INSERT",
+"using": null,
+"check": "authz_allow(org_id, branch_id, 'staff'::text, 'edit'::text)"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "(can_branch(org_id, branch_id) AND can_staff_row(org_id, NULL::uuid, 'view'::text))",
+"check": null
+},
+{
+"name": "upd",
+"cmd": "UPDATE",
+"using": "authz_allow(org_id, branch_id, 'staff'::text, 'edit'::text)",
+"check": "authz_allow(org_id, branch_id, 'staff'::text, 'edit'::text)"
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "staff_pay",
+"area": "staff",
+"scope": "branch",
+"tier": "S4",
+"module": "dental",
+"patient_column": null,
+"owner_column": null,
+"note": "G4 + F-050: pay and doctor's share per branch"
+}
+},
+{
+"name": "stock_items",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [
+[
+"org_id",
+"branch_id",
+"id"
+]
+],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "name",
+"type": "text",
+"nullable": false
+},
+{
+"name": "unit",
+"type": "text",
+"nullable": false,
+"default": "'pcs'::text"
+},
+{
+"name": "category",
+"type": "text",
+"nullable": true
+},
+{
+"name": "reorder_level",
+"type": "numeric(12,2)",
+"nullable": false,
+"default": "0"
+},
+{
+"name": "supplier_id",
+"type": "text",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false,
+"default": "'{}'::jsonb"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "removed_at",
+"type": "timestamp with time zone",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "stock_items_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "stock_items_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "stock_items_org_id_supplier_id_fkey",
+"columns": [
+"org_id",
+"supplier_id"
+],
+"refTable": "suppliers",
+"refColumns": [
+"org_id",
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "stock_items_name_check",
+"def": "CHECK ((length(TRIM(BOTH FROM name)) > 0))"
+},
+{
+"name": "stock_items_reorder_level_check",
+"def": "CHECK ((reorder_level >= (0)::numeric))"
+},
+{
+"name": "stock_items_unit_check",
+"def": "CHECK ((length(TRIM(BOTH FROM unit)) > 0))"
+}
+],
+"indexes": [
+{
+"name": "stock_items_name_idx",
+"unique": true,
+"def": "(org_id, branch_id, lower(TRIM(BOTH FROM name))) WHERE (removed_at IS NULL)"
+},
+{
+"name": "stock_items_org_id_branch_id_id_key",
+"unique": true,
+"def": "(org_id, branch_id, id)"
+},
+{
+"name": "stock_items_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "ins",
+"cmd": "INSERT",
+"using": null,
+"check": "(authz_allow(org_id, branch_id, 'inventory'::text, 'edit'::text) AND (created_by = auth.uid()))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, branch_id, 'inventory'::text, 'view'::text)",
+"check": null
+},
+{
+"name": "upd",
+"cmd": "UPDATE",
+"using": "authz_allow(org_id, branch_id, 'inventory'::text, 'edit'::text)",
+"check": "authz_allow(org_id, branch_id, 'inventory'::text, 'edit'::text)"
+}
+],
+"triggers": [
+"a0_created_by",
+"stock_items_touch"
+],
+"catalog": {
+"table_name": "stock_items",
+"area": "inventory",
+"scope": "branch",
+"tier": "S1",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": "F-060 what a branch keeps in stock"
+}
+},
+{
+"name": "stock_moves",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "item_id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "kind",
+"type": "text",
+"nullable": false
+},
+{
+"name": "qty",
+"type": "numeric(12,2)",
+"nullable": false
+},
+{
+"name": "unit_cost",
+"type": "numeric(12,2)",
+"nullable": true
+},
+{
+"name": "supplier_id",
+"type": "text",
+"nullable": true
+},
+{
+"name": "bill_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": false,
+"default": "india_today()"
+},
+{
+"name": "note",
+"type": "text",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false,
+"default": "'{}'::jsonb"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "removed_at",
+"type": "timestamp with time zone",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "stock_moves_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "stock_moves_org_id_branch_id_item_id_fkey",
+"columns": [
+"org_id",
+"branch_id",
+"item_id"
+],
+"refTable": "stock_items",
+"refColumns": [
+"org_id",
+"branch_id",
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "stock_moves_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "stock_moves_org_id_supplier_id_fkey",
+"columns": [
+"org_id",
+"supplier_id"
+],
+"refTable": "suppliers",
+"refColumns": [
+"org_id",
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "stock_moves_check",
+"def": "CHECK (((qty <> (0)::numeric) AND ((kind = 'adjust'::text) OR (qty > (0)::numeric))))"
+},
+{
+"name": "stock_moves_kind_check",
+"def": "CHECK ((kind = ANY (ARRAY['in'::text, 'use'::text, 'adjust'::text])))"
+},
+{
+"name": "stock_moves_unit_cost_check",
+"def": "CHECK (((unit_cost IS NULL) OR (unit_cost >= (0)::numeric)))"
+}
+],
+"indexes": [
+{
+"name": "stock_moves_item_idx",
+"unique": false,
+"def": "(org_id, item_id) WHERE (removed_at IS NULL)"
+},
+{
+"name": "stock_moves_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "ins",
+"cmd": "INSERT",
+"using": null,
+"check": "(authz_allow(org_id, branch_id, 'inventory'::text, 'edit'::text) AND (created_by = auth.uid()))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, branch_id, 'inventory'::text, 'view'::text)",
+"check": null
+},
+{
+"name": "upd",
+"cmd": "UPDATE",
+"using": "authz_allow(org_id, branch_id, 'inventory'::text, 'edit'::text)",
+"check": "authz_allow(org_id, branch_id, 'inventory'::text, 'edit'::text)"
+}
+],
+"triggers": [
+"a0_created_by",
+"stock_moves_touch"
+],
+"catalog": {
+"table_name": "stock_moves",
+"area": "inventory",
+"scope": "branch",
+"tier": "S1",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": "F-060 stock received, used and counted"
+}
+},
+{
+"name": "suppliers",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "name",
+"type": "text",
+"nullable": false
+},
+{
+"name": "phone",
+"type": "text",
+"nullable": true
+},
+{
+"name": "gstin",
+"type": "text",
+"nullable": true
+},
+{
+"name": "note",
+"type": "text",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false,
+"default": "'{}'::jsonb"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "removed_at",
+"type": "timestamp with time zone",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "suppliers_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "suppliers_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "suppliers_gstin_check",
+"def": "CHECK (((gstin IS NULL) OR (gstin ~ '^[0-9A-Z]{15}$'::text)))"
+},
+{
+"name": "suppliers_name_check",
+"def": "CHECK ((length(TRIM(BOTH FROM name)) > 0))"
+}
+],
+"indexes": [
+{
+"name": "suppliers_pkey",
+"unique": true,
+"def": "(org_id, id)"
+}
+],
+"policies": [
+{
+"name": "ins",
+"cmd": "INSERT",
+"using": null,
+"check": "(authz_allow(org_id, branch_id, 'inventory'::text, 'edit'::text) AND (created_by = auth.uid()))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "authz_allow(org_id, NULL::uuid, 'inventory'::text, 'view'::text)",
+"check": null
+},
+{
+"name": "upd",
+"cmd": "UPDATE",
+"using": "authz_allow(org_id, NULL::uuid, 'inventory'::text, 'edit'::text)",
+"check": "authz_allow(org_id, NULL::uuid, 'inventory'::text, 'edit'::text)"
+}
+],
+"triggers": [
+"a0_created_by",
+"suppliers_touch"
+],
+"catalog": {
+"table_name": "suppliers",
+"area": "inventory",
+"scope": "clinic",
+"tier": "S1",
+"module": "dental",
+"patient_column": null,
+"owner_column": "created_by",
+"note": "F-060 the clinic's suppliers"
+}
+},
+{
+"name": "support_grants",
+"rls": true,
+"pk": [
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false,
+"default": "gen_random_uuid()"
+},
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "affiliation_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "person_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "reason",
+"type": "text",
+"nullable": false
+},
+{
+"name": "granted_by",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "granted_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "ends_at",
+"type": "timestamp with time zone",
+"nullable": false
+},
+{
+"name": "ended_at",
+"type": "timestamp with time zone",
+"nullable": true
+},
+{
+"name": "ended_by",
+"type": "uuid",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "support_grants_affiliation_id_fkey",
+"columns": [
+"affiliation_id"
+],
+"refTable": "affiliations",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "support_grants_ended_by_fkey",
+"columns": [
+"ended_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "support_grants_granted_by_fkey",
+"columns": [
+"granted_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "NO ACTION",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "support_grants_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "support_grants_person_id_fkey",
+"columns": [
+"person_id"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "support_grants_reason_check",
+"def": "CHECK (((length(TRIM(BOTH FROM reason)) >= 3) AND (length(TRIM(BOTH FROM reason)) <= 500)))"
+}
+],
+"indexes": [
+{
+"name": "support_grants_org",
+"unique": false,
+"def": "(org_id, granted_at DESC)"
+},
+{
+"name": "support_grants_pkey",
+"unique": true,
+"def": "(id)"
+}
+],
+"policies": [
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "(authz_allow(org_id, NULL::uuid, 'team'::text, 'full'::text) OR (person_id = auth.uid()))",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "support_grants",
+"area": "team",
+"scope": "clinic",
+"tier": "S5",
+"module": "core",
+"patient_column": null,
+"owner_column": "person_id",
+"note": "F-053: consented, time-limited support access"
+}
+},
+{
+"name": "support_staff",
+"rls": true,
+"pk": [
+"person_id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "person_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "added_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "support_staff_person_id_fkey",
+"columns": [
+"person_id"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "support_staff_pkey",
+"unique": true,
+"def": "(person_id)"
+}
+],
+"policies": [],
+"triggers": [],
+"catalog": {
+"table_name": "support_staff",
+"area": "team",
+"scope": "global",
+"tier": "S5",
+"module": "core",
+"patient_column": null,
+"owner_column": "person_id",
+"note": "F-053: OralLynk support accounts; no app access"
+}
+},
+{
+"name": "task_ticks",
+"rls": true,
+"pk": [
+"org_id",
+"person_id",
+"role",
+"task_index",
+"on_date"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "person_id",
+"type": "uuid",
+"nullable": false,
+"default": "auth.uid()"
+},
+{
+"name": "role",
+"type": "text",
+"nullable": false
+},
+{
+"name": "task_index",
+"type": "integer",
+"nullable": false
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": false
+},
+{
+"name": "ticked_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "task_ticks_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "task_ticks_person_id_fkey",
+"columns": [
+"person_id"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [
+{
+"name": "task_ticks_task_index_check",
+"def": "CHECK (((task_index >= 0) AND (task_index <= 99)))"
+}
+],
+"indexes": [
+{
+"name": "task_ticks_pkey",
+"unique": true,
+"def": "(org_id, person_id, role, task_index, on_date)"
+}
+],
+"policies": [
+{
+"name": "ticks_delete",
+"cmd": "DELETE",
+"using": "((person_id = auth.uid()) AND is_member(org_id))",
+"check": null
+},
+{
+"name": "ticks_write",
+"cmd": "INSERT",
+"using": null,
+"check": "((person_id = auth.uid()) AND is_member(org_id))"
+},
+{
+"name": "ticks_read",
+"cmd": "SELECT",
+"using": "((person_id = auth.uid()) AND is_member(org_id))",
+"check": null
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "task_ticks",
+"area": null,
+"scope": "branch",
+"tier": "S1",
+"module": "dental",
+"patient_column": null,
+"owner_column": null,
+"note": null
+}
+},
+{
+"name": "treatment_plans",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "needs_sign_off",
+"type": "boolean",
+"nullable": false,
+"default": "false"
+},
+{
+"name": "signed_off_by",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "signed_off_at",
+"type": "timestamp with time zone",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "treatment_plans_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "treatment_plans_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "treatment_plans_signed_off_by_fkey",
+"columns": [
+"signed_off_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "treatment_plans_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "treatment_plans_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "treatment_plans_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "treatment_plans_pkey",
+"unique": true,
+"def": "(org_id, id)"
+},
+{
+"name": "treatment_plans_sign_off_idx",
+"unique": false,
+"def": "(org_id) WHERE needs_sign_off"
+}
+],
+"policies": [
+{
+"name": "admin_delete",
+"cmd": "DELETE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'treatment'::text, 'draft'::text, opd_no, created_by))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "(authz_allow(org_id, NULL::uuid, 'treatment'::text, 'view'::text, opd_no) OR (is_member(org_id) AND is_front_desk(org_id)))",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND can_write(org_id, 'treatment'::text, 'draft'::text, opd_no, created_by))",
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'treatment'::text, 'draft'::text, opd_no, created_by))"
+}
+],
+"triggers": [
+"a0_created_by",
+"treatment_plans_draft",
+"treatment_plans_money",
+"treatment_plans_touch"
+],
+"catalog": {
+"table_name": "treatment_plans",
+"area": "treatment",
+"scope": "clinic",
+"tier": "S3",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": null
+}
+},
+{
+"name": "treatment_records",
+"rls": true,
+"pk": [
+"org_id",
+"id"
+],
+"uniques": [],
+"columns": [
+{
+"name": "org_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "branch_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "id",
+"type": "text",
+"nullable": false
+},
+{
+"name": "opd_no",
+"type": "text",
+"nullable": true
+},
+{
+"name": "on_date",
+"type": "date",
+"nullable": true
+},
+{
+"name": "doc",
+"type": "jsonb",
+"nullable": false
+},
+{
+"name": "created_by",
+"type": "uuid",
+"nullable": true,
+"default": "auth.uid()"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+},
+{
+"name": "needs_sign_off",
+"type": "boolean",
+"nullable": false,
+"default": "false"
+},
+{
+"name": "signed_off_by",
+"type": "uuid",
+"nullable": true
+},
+{
+"name": "signed_off_at",
+"type": "timestamp with time zone",
+"nullable": true
+}
+],
+"foreignKeys": [
+{
+"name": "treatment_records_branch_id_fkey",
+"columns": [
+"branch_id"
+],
+"refTable": "branches",
+"refColumns": [
+"id"
+],
+"onDelete": "RESTRICT",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "treatment_records_org_id_fkey",
+"columns": [
+"org_id"
+],
+"refTable": "orgs",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+},
+{
+"name": "treatment_records_signed_off_by_fkey",
+"columns": [
+"signed_off_by"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "SET NULL",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "treatment_records_branch_idx",
+"unique": false,
+"def": "(org_id, branch_id)"
+},
+{
+"name": "treatment_records_date_idx",
+"unique": false,
+"def": "(org_id, on_date)"
+},
+{
+"name": "treatment_records_opd_idx",
+"unique": false,
+"def": "(org_id, opd_no)"
+},
+{
+"name": "treatment_records_pkey",
+"unique": true,
+"def": "(org_id, id)"
+},
+{
+"name": "treatment_records_sign_off_idx",
+"unique": false,
+"def": "(org_id) WHERE needs_sign_off"
+}
+],
+"policies": [
+{
+"name": "admin_delete",
+"cmd": "DELETE",
+"using": "(is_admin_of(org_id) AND can_branch(org_id, branch_id))",
+"check": null
+},
+{
+"name": "grid_insert",
+"cmd": "INSERT",
+"using": null,
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'treatment'::text, 'draft'::text, opd_no, created_by))"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "(authz_allow(org_id, branch_id, 'treatment'::text, 'view'::text, opd_no) OR (can_branch(org_id, branch_id) AND is_front_desk(org_id)))",
+"check": null
+},
+{
+"name": "grid_update",
+"cmd": "UPDATE",
+"using": "(can_branch(org_id, branch_id) AND can_write(org_id, 'treatment'::text, 'draft'::text, opd_no, created_by))",
+"check": "(can_branch(org_id, branch_id) AND can_write(org_id, 'treatment'::text, 'draft'::text, opd_no, created_by))"
+}
+],
+"triggers": [
+"a0_created_by",
+"records_drop_prescription",
+"records_route_prescription",
+"treatment_records_draft",
+"treatment_records_money",
+"treatment_records_touch"
+],
+"catalog": {
+"table_name": "treatment_records",
+"area": "treatment",
+"scope": "branch",
+"tier": "S3",
+"module": "dental",
+"patient_column": "opd_no",
+"owner_column": "created_by",
+"note": "prescriptions are in their own table (G6)"
+}
+},
+{
+"name": "waitlist",
+"rls": true,
+"pk": [
+"person_id",
+"product"
+],
+"uniques": [],
+"columns": [
+{
+"name": "person_id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "product",
+"type": "text",
+"nullable": false
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"nullable": false,
+"default": "now()"
+}
+],
+"foreignKeys": [
+{
+"name": "waitlist_person_id_fkey",
+"columns": [
+"person_id"
+],
+"refTable": "people",
+"refColumns": [
+"id"
+],
+"onDelete": "CASCADE",
+"onUpdate": "NO ACTION"
+}
+],
+"checks": [],
+"indexes": [
+{
+"name": "waitlist_pkey",
+"unique": true,
+"def": "(person_id, product)"
+}
+],
+"policies": [
+{
+"name": "del",
+"cmd": "DELETE",
+"using": "(person_id = auth.uid())",
+"check": null
+},
+{
+"name": "ins",
+"cmd": "INSERT",
+"using": null,
+"check": "(person_id = auth.uid())"
+},
+{
+"name": "sel",
+"cmd": "SELECT",
+"using": "(person_id = auth.uid())",
+"check": null
+},
+{
+"name": "upd",
+"cmd": "UPDATE",
+"using": "(person_id = auth.uid())",
+"check": "(person_id = auth.uid())"
+}
+],
+"triggers": [],
+"catalog": {
+"table_name": "waitlist",
+"area": null,
+"scope": "global",
+"tier": "S0",
+"module": "core",
+"patient_column": null,
+"owner_column": null,
+"note": null
+}
+},
+{
+"name": "auth.users",
+"rls": false,
+"pk": [
+"id"
+],
+"uniques": [],
+"external": true,
+"columns": [
+{
+"name": "id",
+"type": "uuid",
+"nullable": false
+},
+{
+"name": "email",
+"type": "text",
+"nullable": true
+},
+{
+"name": "phone",
+"type": "text",
+"nullable": true
+},
+{
+"name": "raw_user_meta_data",
+"type": "jsonb",
+"nullable": true
+}
+],
+"foreignKeys": [],
+"checks": [],
+"indexes": [],
+"policies": [],
+"triggers": [
+"on_auth_user_created"
+],
+"catalog": null
+}
+],
+"functions": [
+{
+"name": "add_branch",
+"args": "p_org uuid, p_name text, p_code text",
+"returns": "uuid",
+"security_definer": true
+},
+{
+"name": "affiliation_levels",
+"args": "p_aff uuid",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "answer_consultant_link",
+"args": "p_link uuid, p_accept boolean",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "answer_dpdp_request",
+"args": "p_id uuid, p_status text, p_answer text",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "answer_invite",
+"args": "p_invite uuid, p_accept boolean",
+"returns": "uuid",
+"security_definer": true
+},
+{
+"name": "armor",
+"args": "bytea",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "armor",
+"args": "bytea, text[], text[]",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "assign_patient",
+"args": "p_org uuid, p_opd text, p_person uuid, p_on boolean",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "attendance_code",
+"args": "p_org uuid, p_branch uuid",
+"returns": "text",
+"security_definer": true
+},
+{
+"name": "attendance_key",
+"args": "p_org uuid, p_branch uuid",
+"returns": "bytea",
+"security_definer": true
+},
+{
+"name": "attendance_sign",
+"args": "p_key bytea, p_msg text",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "attendance_window",
+"args": "",
+"returns": "bigint",
+"security_definer": false
+},
+{
+"name": "audit",
+"args": "p_org uuid, p_action text, p_detail jsonb",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "authz_allow",
+"args": "p_org uuid, p_branch uuid, p_area text, p_need text, p_patient text, p_owner uuid",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "branch_code_from",
+"args": "p_name text",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "branch_money",
+"args": "p_org uuid, p_from date, p_to date",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "branches_set_code",
+"args": "",
+"returns": "trigger",
+"security_definer": false
+},
+{
+"name": "can_branch",
+"args": "p_org uuid, p_branch uuid",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "can_file",
+"args": "p_name text",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "can_read",
+"args": "p_org uuid, p_area text, p_opd text",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "can_staff_row",
+"args": "p_org uuid, p_creator uuid, p_need text",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "can_write",
+"args": "p_org uuid, p_area text, p_need text, p_opd text, p_creator uuid",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "cancel_invite",
+"args": "p_invite uuid",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "check_amounts",
+"args": "",
+"returns": "trigger",
+"security_definer": false
+},
+{
+"name": "check_plan_money",
+"args": "",
+"returns": "trigger",
+"security_definer": false
+},
+{
+"name": "check_price_list",
+"args": "",
+"returns": "trigger",
+"security_definer": false
+},
+{
+"name": "check_record_money",
+"args": "",
+"returns": "trigger",
+"security_definer": false
+},
+{
+"name": "clinic_devices",
+"args": "p_org uuid",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "clock_attendance",
+"args": "p_org uuid, p_branch uuid, p_code text",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "close_clinic",
+"args": "p_org uuid, p_name text",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "correction_area",
+"args": "p_form text",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "crypt",
+"args": "text, text",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "dearmor",
+"args": "text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "decrypt",
+"args": "bytea, bytea, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "decrypt_iv",
+"args": "bytea, bytea, bytea, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "dental_setup_branch",
+"args": "",
+"returns": "trigger",
+"security_definer": true
+},
+{
+"name": "device_label",
+"args": "p_ua text",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "digest",
+"args": "text, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "digest",
+"args": "bytea, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "drop_medical",
+"args": "",
+"returns": "trigger",
+"security_definer": true
+},
+{
+"name": "drop_prescription",
+"args": "",
+"returns": "trigger",
+"security_definer": true
+},
+{
+"name": "encrypt",
+"args": "bytea, bytea, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "encrypt_iv",
+"args": "bytea, bytea, bytea, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "end_affiliation",
+"args": "p_aff uuid",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "end_consultant_link",
+"args": "p_org uuid, p_consultant text",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "end_expired_support",
+"args": "",
+"returns": "integer",
+"security_definer": true
+},
+{
+"name": "end_support",
+"args": "p_grant uuid",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "enforce_created_by",
+"args": "",
+"returns": "trigger",
+"security_definer": false
+},
+{
+"name": "export_clinic",
+"args": "p_org uuid",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "file_staff_pay",
+"args": "",
+"returns": "trigger",
+"security_definer": true
+},
+{
+"name": "gen_random_bytes",
+"args": "integer",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "gen_random_uuid",
+"args": "",
+"returns": "uuid",
+"security_definer": false
+},
+{
+"name": "gen_salt",
+"args": "text",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "gen_salt",
+"args": "text, integer",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "grant_share",
+"args": "p_org uuid, p_patient text, p_to_person uuid, p_to_org uuid, p_scope text[], p_days integer",
+"returns": "uuid",
+"security_definer": true
+},
+{
+"name": "grant_support",
+"args": "p_org uuid, p_email text, p_hours integer, p_reason text",
+"returns": "uuid",
+"security_definer": true
+},
+{
+"name": "has_permission",
+"args": "p_org uuid, p_area text, p_min text",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "hmac",
+"args": "bytea, bytea, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "hmac",
+"args": "text, text, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "hook_send_sms_test_mode",
+"args": "event jsonb",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "import_patients",
+"args": "p_org uuid, p_branch uuid, p_rows jsonb",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "india_today",
+"args": "",
+"returns": "date",
+"security_definer": false
+},
+{
+"name": "invite_person",
+"args": "p_org uuid, p_name text, p_phone text, p_email text, p_roles text[], p_is_admin boolean, p_kind text, p_all_branches boolean, p_branch_ids uuid[]",
+"returns": "uuid",
+"security_definer": true
+},
+{
+"name": "is_account_holder_of",
+"args": "p_org uuid",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "is_admin_of",
+"args": "p_org uuid",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "is_assigned",
+"args": "p_org uuid, p_opd text",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "is_discount",
+"args": "d jsonb, p_price jsonb",
+"returns": "boolean",
+"security_definer": false
+},
+{
+"name": "is_front_desk",
+"args": "p_org uuid",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "is_live_offer",
+"args": "p_org uuid, d jsonb",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "is_member",
+"args": "p_org uuid",
+"returns": "boolean",
+"security_definer": true
+},
+{
+"name": "is_money",
+"args": "v jsonb, p_nullable boolean",
+"returns": "boolean",
+"security_definer": false
+},
+{
+"name": "link_consultant",
+"args": "p_org uuid, p_consultant text, p_email text",
+"returns": "uuid",
+"security_definer": true
+},
+{
+"name": "listed_prices",
+"args": "p_org uuid, p_code text, p_variant text",
+"returns": "numeric[]",
+"security_definer": true
+},
+{
+"name": "log_access",
+"args": "p_org uuid, p_branch uuid, p_opd text, p_what text",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "log_export",
+"args": "p_org uuid, p_what text",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "log_session",
+"args": "p_action text, p_org uuid, p_branch uuid, p_detail jsonb",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "mark_deleted_item",
+"args": "p_org uuid, p_id text, p_seen_only boolean",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "mark_draft",
+"args": "",
+"returns": "trigger",
+"security_definer": true
+},
+{
+"name": "money_lines",
+"args": "p_org uuid, p_branch uuid, p_since date",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "my_attendance_code",
+"args": "p_org uuid, p_branch uuid",
+"returns": "text",
+"security_definer": true
+},
+{
+"name": "my_consultant_links",
+"args": "",
+"returns": "TABLE(id uuid, org_id uuid, org_name text, consultant_id text, consultant_name text, status text, created_at timestamp with time zone)",
+"security_definer": true
+},
+{
+"name": "my_context",
+"args": "",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "my_day",
+"args": "p_date date",
+"returns": "jsonb",
+"security_definer": false
+},
+{
+"name": "my_devices",
+"args": "",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "my_email",
+"args": "",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "my_permissions",
+"args": "p_org uuid",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "my_phone",
+"args": "",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "next_number",
+"args": "p_org uuid, p_series text",
+"returns": "bigint",
+"security_definer": true
+},
+{
+"name": "norm_phone",
+"args": "p text",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "on_auth_user_created",
+"args": "",
+"returns": "trigger",
+"security_definer": true
+},
+{
+"name": "on_auth_user_updated",
+"args": "",
+"returns": "trigger",
+"security_definer": true
+},
+{
+"name": "org_people",
+"args": "p_org uuid",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "org_permissions",
+"args": "p_org uuid",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "orgs_add_subscription",
+"args": "",
+"returns": "trigger",
+"security_definer": true
+},
+{
+"name": "patient_access",
+"args": "p_org uuid, p_opd text",
+"returns": "TABLE(who text, branch text, at timestamp with time zone)",
+"security_definer": true
+},
+{
+"name": "payments_default_credit",
+"args": "",
+"returns": "trigger",
+"security_definer": false
+},
+{
+"name": "permission_rank",
+"args": "p_level text",
+"returns": "integer",
+"security_definer": false
+},
+{
+"name": "pgp_armor_headers",
+"args": "text, OUT key text, OUT value text",
+"returns": "SETOF record",
+"security_definer": false
+},
+{
+"name": "pgp_key_id",
+"args": "bytea",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "pgp_pub_decrypt",
+"args": "bytea, bytea, text, text",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "pgp_pub_decrypt",
+"args": "bytea, bytea",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "pgp_pub_decrypt",
+"args": "bytea, bytea, text",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "pgp_pub_decrypt_bytea",
+"args": "bytea, bytea",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_pub_decrypt_bytea",
+"args": "bytea, bytea, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_pub_decrypt_bytea",
+"args": "bytea, bytea, text, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_pub_encrypt",
+"args": "text, bytea, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_pub_encrypt",
+"args": "text, bytea",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_pub_encrypt_bytea",
+"args": "bytea, bytea",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_pub_encrypt_bytea",
+"args": "bytea, bytea, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_sym_decrypt",
+"args": "bytea, text",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "pgp_sym_decrypt",
+"args": "bytea, text, text",
+"returns": "text",
+"security_definer": false
+},
+{
+"name": "pgp_sym_decrypt_bytea",
+"args": "bytea, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_sym_decrypt_bytea",
+"args": "bytea, text, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_sym_encrypt",
+"args": "text, text, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_sym_encrypt",
+"args": "text, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_sym_encrypt_bytea",
+"args": "bytea, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "pgp_sym_encrypt_bytea",
+"args": "bytea, text, text",
+"returns": "bytea",
+"security_definer": false
+},
+{
+"name": "prune_app_logs",
+"args": "p_days integer",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "record_breach_step",
+"args": "p_id uuid, p_step text, p_note text",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "revoke_share",
+"args": "p_grant uuid",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "route_medical",
+"args": "",
+"returns": "trigger",
+"security_definer": true
+},
+{
+"name": "route_prescription",
+"args": "",
+"returns": "trigger",
+"security_definer": true
+},
+{
+"name": "save_clinic_settings",
+"args": "p_org uuid, p_doc jsonb",
+"returns": "jsonb",
+"security_definer": true
+},
+{
+"name": "second_check_done",
+"args": "",
+"returns": "boolean",
+"security_definer": false
+},
+{
+"name": "set_affiliation_paused",
+"args": "p_aff uuid, p_paused boolean",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "set_correction_area",
+"args": "",
+"returns": "trigger",
+"security_definer": false
+},
+{
+"name": "set_permission",
+"args": "p_aff uuid, p_area text, p_level text",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "sign_off",
+"args": "p_table text, p_org uuid, p_id text",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "sign_out_device",
+"args": "p_session uuid, p_org uuid",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "start_clinic",
+"args": "p_name text, p_branch text, p_roles text[], p_settings jsonb",
+"returns": "uuid",
+"security_definer": true
+},
+{
+"name": "support_grants_of",
+"args": "p_org uuid",
+"returns": "TABLE(id uuid, who text, email text, reason text, granted_at timestamp with time zone, ends_at timestamp with time zone, ended_at timestamp with time zone, live boolean)",
+"security_definer": true
+},
+{
+"name": "to_list",
+"args": "v jsonb",
+"returns": "text[]",
+"security_definer": false
+},
+{
+"name": "touch_updated_at",
+"args": "",
+"returns": "trigger",
+"security_definer": false
+},
+{
+"name": "transfer_account_holder",
+"args": "p_org uuid, p_to_aff uuid",
+"returns": "void",
+"security_definer": true
+},
+{
+"name": "update_affiliation",
+"args": "p_aff uuid, p_roles text[], p_is_admin boolean, p_all_branches boolean, p_branch_ids uuid[]",
+"returns": "void",
+"security_definer": true
+}
+],
+"areas": [
+{
+"area": "patient_details",
+"label": "Patient details (name, phone, address)",
+"sort": 1
+},
+{
+"area": "medical",
+"label": "Medical history, findings, X-rays",
+"sort": 2
+},
+{
+"area": "treatment",
+"label": "Treatment plans and records",
+"sort": 3
+},
+{
+"area": "prescriptions",
+"label": "Prescriptions",
+"sort": 4
+},
+{
+"area": "sign_off",
+"label": "Approve a record (sign off)",
+"sort": 5
+},
+{
+"area": "appointments",
+"label": "Appointments and calendar",
+"sort": 6
+},
+{
+"area": "queue",
+"label": "Queue and check-in",
+"sort": 7
+},
+{
+"area": "collect_payment",
+"label": "Collect payment, receipts",
+"sort": 8
+},
+{
+"area": "prices",
+"label": "Prices, discounts, offers",
+"sort": 9
+},
+{
+"area": "expenses",
+"label": "Expenses, money page, GST",
+"sort": 10
+},
+{
+"area": "payouts",
+"label": "Payouts to staff, specialists, labs",
+"sort": 11
+},
+{
+"area": "lab_orders",
+"label": "Lab orders",
+"sort": 12
+},
+{
+"area": "inventory",
+"label": "Inventory and suppliers",
+"sort": 13
+},
+{
+"area": "insurance",
+"label": "Insurance and corporate claims",
+"sort": 14
+},
+{
+"area": "analytics",
+"label": "Analytics",
+"sort": 15
+},
+{
+"area": "staff",
+"label": "Staff, attendance, leave",
+"sort": 16
+},
+{
+"area": "team",
+"label": "Team: invite and remove people",
+"sort": 17
+},
+{
+"area": "settings",
+"label": "Clinic settings",
+"sort": 18
+},
+{
+"area": "billing",
+"label": "Subscription, billing, pass on account holder",
+"sort": 19
+},
+{
+"area": "export_delete",
+"label": "Export all data, delete patients",
+"sort": 20
+},
+{
+"area": "audit",
+"label": "Audit trail and access log",
+"sort": 21
+}
+],
+"roleDefaults": [
+{
+"role": "Doctor",
+"area": "patient_details",
+"level": "edit"
+},
+{
+"role": "Visiting specialist",
+"area": "patient_details",
+"level": "assigned"
+},
+{
+"role": "Consultant",
+"area": "patient_details",
+"level": "assigned"
+},
+{
+"role": "Clinical Assistant",
+"area": "patient_details",
+"level": "edit"
+},
+{
+"role": "Intern",
+"area": "patient_details",
+"level": "view"
+},
+{
+"role": "Receptionist",
+"area": "patient_details",
+"level": "edit"
+},
+{
+"role": "Accountant",
+"area": "patient_details",
+"level": "view"
+},
+{
+"role": "Lab technician",
+"area": "patient_details",
+"level": "view"
+},
+{
+"role": "Doctor",
+"area": "medical",
+"level": "edit"
+},
+{
+"role": "Visiting specialist",
+"area": "medical",
+"level": "assigned"
+},
+{
+"role": "Consultant",
+"area": "medical",
+"level": "assigned"
+},
+{
+"role": "Clinical Assistant",
+"area": "medical",
+"level": "edit"
+},
+{
+"role": "Intern",
+"area": "medical",
+"level": "draft"
+},
+{
+"role": "Receptionist",
+"area": "medical",
+"level": "none"
+},
+{
+"role": "Accountant",
+"area": "medical",
+"level": "none"
+},
+{
+"role": "Lab technician",
+"area": "medical",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "treatment",
+"level": "edit"
+},
+{
+"role": "Visiting specialist",
+"area": "treatment",
+"level": "assigned"
+},
+{
+"role": "Consultant",
+"area": "treatment",
+"level": "assigned"
+},
+{
+"role": "Clinical Assistant",
+"area": "treatment",
+"level": "edit"
+},
+{
+"role": "Intern",
+"area": "treatment",
+"level": "draft"
+},
+{
+"role": "Receptionist",
+"area": "treatment",
+"level": "none"
+},
+{
+"role": "Accountant",
+"area": "treatment",
+"level": "none"
+},
+{
+"role": "Lab technician",
+"area": "treatment",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "prescriptions",
+"level": "edit"
+},
+{
+"role": "Visiting specialist",
+"area": "prescriptions",
+"level": "assigned"
+},
+{
+"role": "Consultant",
+"area": "prescriptions",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "prescriptions",
+"level": "none"
+},
+{
+"role": "Intern",
+"area": "prescriptions",
+"level": "draft"
+},
+{
+"role": "Receptionist",
+"area": "prescriptions",
+"level": "none"
+},
+{
+"role": "Accountant",
+"area": "prescriptions",
+"level": "none"
+},
+{
+"role": "Lab technician",
+"area": "prescriptions",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "sign_off",
+"level": "edit"
+},
+{
+"role": "Visiting specialist",
+"area": "sign_off",
+"level": "assigned"
+},
+{
+"role": "Consultant",
+"area": "sign_off",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "sign_off",
+"level": "none"
+},
+{
+"role": "Intern",
+"area": "sign_off",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "sign_off",
+"level": "none"
+},
+{
+"role": "Accountant",
+"area": "sign_off",
+"level": "none"
+},
+{
+"role": "Lab technician",
+"area": "sign_off",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "appointments",
+"level": "edit"
+},
+{
+"role": "Visiting specialist",
+"area": "appointments",
+"level": "own"
+},
+{
+"role": "Consultant",
+"area": "appointments",
+"level": "own"
+},
+{
+"role": "Clinical Assistant",
+"area": "appointments",
+"level": "edit"
+},
+{
+"role": "Intern",
+"area": "appointments",
+"level": "view"
+},
+{
+"role": "Receptionist",
+"area": "appointments",
+"level": "edit"
+},
+{
+"role": "Accountant",
+"area": "appointments",
+"level": "none"
+},
+{
+"role": "Lab technician",
+"area": "appointments",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "queue",
+"level": "edit"
+},
+{
+"role": "Visiting specialist",
+"area": "queue",
+"level": "own"
+},
+{
+"role": "Consultant",
+"area": "queue",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "queue",
+"level": "edit"
+},
+{
+"role": "Intern",
+"area": "queue",
+"level": "view"
+},
+{
+"role": "Receptionist",
+"area": "queue",
+"level": "edit"
+},
+{
+"role": "Accountant",
+"area": "queue",
+"level": "none"
+},
+{
+"role": "Lab technician",
+"area": "queue",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "collect_payment",
+"level": "edit"
+},
+{
+"role": "Visiting specialist",
+"area": "collect_payment",
+"level": "none"
+},
+{
+"role": "Consultant",
+"area": "collect_payment",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "collect_payment",
+"level": "none"
+},
+{
+"role": "Intern",
+"area": "collect_payment",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "collect_payment",
+"level": "edit"
+},
+{
+"role": "Accountant",
+"area": "collect_payment",
+"level": "edit"
+},
+{
+"role": "Lab technician",
+"area": "collect_payment",
+"level": "none"
+},
+{
+"role": "Visiting specialist",
+"area": "prices",
+"level": "view"
+},
+{
+"role": "Receptionist",
+"area": "prices",
+"level": "view"
+},
+{
+"role": "Accountant",
+"area": "prices",
+"level": "view"
+},
+{
+"role": "Doctor",
+"area": "expenses",
+"level": "none"
+},
+{
+"role": "Visiting specialist",
+"area": "expenses",
+"level": "none"
+},
+{
+"role": "Consultant",
+"area": "expenses",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "expenses",
+"level": "none"
+},
+{
+"role": "Intern",
+"area": "expenses",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "expenses",
+"level": "none"
+},
+{
+"role": "Accountant",
+"area": "expenses",
+"level": "edit"
+},
+{
+"role": "Lab technician",
+"area": "expenses",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "payouts",
+"level": "own"
+},
+{
+"role": "Visiting specialist",
+"area": "payouts",
+"level": "own"
+},
+{
+"role": "Consultant",
+"area": "payouts",
+"level": "own"
+},
+{
+"role": "Clinical Assistant",
+"area": "payouts",
+"level": "own"
+},
+{
+"role": "Intern",
+"area": "payouts",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "payouts",
+"level": "none"
+},
+{
+"role": "Accountant",
+"area": "payouts",
+"level": "edit"
+},
+{
+"role": "Lab technician",
+"area": "payouts",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "lab_orders",
+"level": "edit"
+},
+{
+"role": "Visiting specialist",
+"area": "lab_orders",
+"level": "assigned"
+},
+{
+"role": "Consultant",
+"area": "lab_orders",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "lab_orders",
+"level": "edit"
+},
+{
+"role": "Intern",
+"area": "lab_orders",
+"level": "view"
+},
+{
+"role": "Receptionist",
+"area": "lab_orders",
+"level": "view"
+},
+{
+"role": "Accountant",
+"area": "lab_orders",
+"level": "view"
+},
+{
+"role": "Lab technician",
+"area": "lab_orders",
+"level": "edit"
+},
+{
+"role": "Doctor",
+"area": "inventory",
+"level": "view"
+},
+{
+"role": "Visiting specialist",
+"area": "inventory",
+"level": "none"
+},
+{
+"role": "Consultant",
+"area": "inventory",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "inventory",
+"level": "edit"
+},
+{
+"role": "Intern",
+"area": "inventory",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "inventory",
+"level": "view"
+},
+{
+"role": "Accountant",
+"area": "inventory",
+"level": "edit"
+},
+{
+"role": "Lab technician",
+"area": "inventory",
+"level": "edit"
+},
+{
+"role": "Doctor",
+"area": "insurance",
+"level": "view"
+},
+{
+"role": "Visiting specialist",
+"area": "insurance",
+"level": "none"
+},
+{
+"role": "Consultant",
+"area": "insurance",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "insurance",
+"level": "none"
+},
+{
+"role": "Intern",
+"area": "insurance",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "insurance",
+"level": "edit"
+},
+{
+"role": "Accountant",
+"area": "insurance",
+"level": "edit"
+},
+{
+"role": "Lab technician",
+"area": "insurance",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "analytics",
+"level": "own"
+},
+{
+"role": "Visiting specialist",
+"area": "analytics",
+"level": "own"
+},
+{
+"role": "Consultant",
+"area": "analytics",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "analytics",
+"level": "none"
+},
+{
+"role": "Intern",
+"area": "analytics",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "analytics",
+"level": "none"
+},
+{
+"role": "Accountant",
+"area": "analytics",
+"level": "view"
+},
+{
+"role": "Lab technician",
+"area": "analytics",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "staff",
+"level": "own"
+},
+{
+"role": "Visiting specialist",
+"area": "staff",
+"level": "own"
+},
+{
+"role": "Consultant",
+"area": "staff",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "staff",
+"level": "own"
+},
+{
+"role": "Intern",
+"area": "staff",
+"level": "own"
+},
+{
+"role": "Receptionist",
+"area": "staff",
+"level": "own"
+},
+{
+"role": "Accountant",
+"area": "staff",
+"level": "view"
+},
+{
+"role": "Lab technician",
+"area": "staff",
+"level": "own"
+},
+{
+"role": "Doctor",
+"area": "team",
+"level": "none"
+},
+{
+"role": "Visiting specialist",
+"area": "team",
+"level": "none"
+},
+{
+"role": "Consultant",
+"area": "team",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "team",
+"level": "none"
+},
+{
+"role": "Intern",
+"area": "team",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "team",
+"level": "none"
+},
+{
+"role": "Accountant",
+"area": "team",
+"level": "none"
+},
+{
+"role": "Lab technician",
+"area": "team",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "settings",
+"level": "view"
+},
+{
+"role": "Clinical Assistant",
+"area": "prices",
+"level": "view"
+},
+{
+"role": "Visiting specialist",
+"area": "settings",
+"level": "none"
+},
+{
+"role": "Consultant",
+"area": "settings",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "settings",
+"level": "view"
+},
+{
+"role": "Intern",
+"area": "settings",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "settings",
+"level": "view"
+},
+{
+"role": "Accountant",
+"area": "settings",
+"level": "view"
+},
+{
+"role": "Lab technician",
+"area": "settings",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "billing",
+"level": "none"
+},
+{
+"role": "Visiting specialist",
+"area": "billing",
+"level": "none"
+},
+{
+"role": "Consultant",
+"area": "billing",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "billing",
+"level": "none"
+},
+{
+"role": "Intern",
+"area": "billing",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "billing",
+"level": "none"
+},
+{
+"role": "Accountant",
+"area": "billing",
+"level": "none"
+},
+{
+"role": "Lab technician",
+"area": "billing",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "export_delete",
+"level": "none"
+},
+{
+"role": "Visiting specialist",
+"area": "export_delete",
+"level": "none"
+},
+{
+"role": "Consultant",
+"area": "export_delete",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "export_delete",
+"level": "none"
+},
+{
+"role": "Intern",
+"area": "export_delete",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "export_delete",
+"level": "none"
+},
+{
+"role": "Accountant",
+"area": "export_delete",
+"level": "none"
+},
+{
+"role": "Lab technician",
+"area": "export_delete",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "audit",
+"level": "none"
+},
+{
+"role": "Visiting specialist",
+"area": "audit",
+"level": "none"
+},
+{
+"role": "Consultant",
+"area": "audit",
+"level": "none"
+},
+{
+"role": "Clinical Assistant",
+"area": "audit",
+"level": "none"
+},
+{
+"role": "Intern",
+"area": "audit",
+"level": "none"
+},
+{
+"role": "Receptionist",
+"area": "audit",
+"level": "none"
+},
+{
+"role": "Accountant",
+"area": "audit",
+"level": "none"
+},
+{
+"role": "Lab technician",
+"area": "audit",
+"level": "none"
+},
+{
+"role": "Doctor",
+"area": "prices",
+"level": "edit"
+},
+{
+"role": "Consultant",
+"area": "prices",
+"level": "view"
+},
+{
+"role": "Intern",
+"area": "prices",
+"level": "view"
+},
+{
+"role": "Lab technician",
+"area": "prices",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "patient_details",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "medical",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "treatment",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "prescriptions",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "sign_off",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "appointments",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "queue",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "collect_payment",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "prices",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "expenses",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "payouts",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "lab_orders",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "inventory",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "insurance",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "analytics",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "staff",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "team",
+"level": "none"
+},
+{
+"role": "Support",
+"area": "settings",
+"level": "view"
+},
+{
+"role": "Support",
+"area": "billing",
+"level": "none"
+},
+{
+"role": "Support",
+"area": "export_delete",
+"level": "none"
+},
+{
+"role": "Support",
+"area": "audit",
+"level": "none"
+}
+]
+}
