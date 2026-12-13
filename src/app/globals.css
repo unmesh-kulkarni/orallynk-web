@@ -17,6 +17,8 @@
   --ink: #14161b;
   --on-ink: #ffffff;
   --bad: #e5484d;
+  --good: #15803d;
+  --good-tint: #e7f8ee;
   color-scheme: light;
 }
 
@@ -37,6 +39,8 @@
     --ink: #f2f2f3;
     --on-ink: #161618;
     --bad: #ff7b7b;
+    --good: #6ee7a0;
+    --good-tint: #1f2a23;
     color-scheme: dark;
   }
 }
@@ -57,6 +61,8 @@
   --color-ink: var(--ink);
   --color-on-ink: var(--on-ink);
   --color-bad: var(--bad);
+  --color-good: var(--good);
+  --color-good-tint: var(--good-tint);
 }
 
 body {

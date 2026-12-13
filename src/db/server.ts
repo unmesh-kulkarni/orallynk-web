@@ -1,13 +1,14 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { supabaseEnv } from '@/db/env';
+import type { Database } from '@/db/types';
 
 /** A request-scoped Supabase client. Cookies carry the session. */
 export async function createClient() {
   const env = supabaseEnv();
 
   const cookieStore = await cookies();
-  return createServerClient(env.url, env.key, {
+  return createServerClient<Database>(env.url, env.key, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
