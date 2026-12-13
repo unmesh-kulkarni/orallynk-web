@@ -14,11 +14,8 @@ import {
   type ActionFailure,
   type ActionResult,
 } from '@/lib/errors/handle-error';
-import {
-  formRecord,
-  parseEmail,
-  parsePassword,
-} from '@/features/auth/validate';
+import { parseEmail, parsePassword } from '@/features/auth/validate';
+import { formRecord } from '@/lib/form-record';
 
 async function requestOrigin(): Promise<string> {
   const headerStore = await headers();
